@@ -1,601 +1,373 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="dark">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sombra OS</title>
+    <title>S.O.M.B.R.A. // Terminal Sombra OS &middot; Kuar-Tor (+2d6)</title>
+    <link rel="icon" type="image/x-icon" href="../public/favicon.ico">
     <link rel="stylesheet" href="../public/tailwind.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+
     <style>
         body {
-            font-family: 'Press Start 2P', cursive;
-            background-color: #0B0C10;
-            /* rpg-black */
-            color: #66FCF1;
-            /* rpg-cyan */
-            text-shadow: 0 0 5px #66FCF1, 0 0 10px #66FCF1;
-            image-rendering: pixelated;
+            background-color: #030712;
+            color: #67e8f9;
+            font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             overflow: hidden;
-        }
-
-        .vhs-wrapper {
-            position: relative;
-            width: 100%;
             height: 100vh;
-            overflow: hidden;
         }
 
-        .vhs-wrapper::after {
-            content: '';
+        .crt-overlay::before {
+            content: " ";
+            display: block;
             position: absolute;
             top: 0;
             left: 0;
-            width: 100%;
-            height: 100%;
-            background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.4) 0px, rgba(0, 0, 0, 0.4) 1px, transparent 1px, transparent 2px);
-            animation: vhs-scanlines 2s steps(4) infinite;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+            z-index: 20;
+            background-size: 100% 3px, 6px 100%;
             pointer-events: none;
-            z-index: 2;
         }
 
-        .vhs-wrapper::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: #1a1a2e;
-            opacity: 0.1;
-            z-index: -1;
-            animation: vhs-flicker 0.15s infinite;
+        .crt-glow {
+            text-shadow: 0 0 8px rgba(6, 182, 212, 0.6);
         }
 
-        @keyframes vhs-scanlines {
-            0% {
-                transform: translateY(0);
-            }
-
-            100% {
-                transform: translateY(8px);
-            }
+        .terminal-scroll::-webkit-scrollbar {
+            width: 6px;
         }
 
-        @keyframes vhs-flicker {
-
-            0%,
-            100% {
-                opacity: 0.1;
-            }
-
-            50% {
-                opacity: 0.2;
-            }
+        .terminal-scroll::-webkit-scrollbar-thumb {
+            background: #0e7490;
+            border-radius: 3px;
         }
 
-        .content-glitch {
-            animation: vhs-glitch 2.5s linear infinite alternate-reverse;
-        }
-
-        @keyframes vhs-glitch {
-
-            2%,
-            64% {
-                transform: translate(1px, -1px) skew(0deg);
-            }
-
-            4%,
-            60% {
-                transform: translate(-1px, 1px) skew(0deg);
-            }
-
-            62% {
-                transform: translate(0, 0) skew(2deg);
-            }
-        }
-
-        .terminal {
-            width: 100%;
-            height: 100vh;
-            padding: 2rem;
-            overflow-y: auto;
-            scrollbar-width: none;
-            /* Firefox */
-            -ms-overflow-style: none;
-            /* Internet Explorer 10+ */
-        }
-
-        .terminal::-webkit-scrollbar {
-            display: none;
-            /* Safari and Chrome */
-        }
-
-        #terminal-output p,
-        #terminal-output div {
+        .terminal-entry {
             white-space: pre-wrap;
-            word-break: break-all;
+            word-break: break-word;
+            line-height: 1.5;
         }
 
-        .prompt-input {
-            background: transparent;
-            border: none;
-            outline: none;
-            color: #66FCF1;
-            text-shadow: 0 0 5px #66FCF1, 0 0 10px #66FCF1;
-            width: 100%;
+        .terminal-box {
+            padding: 0.65rem 0.85rem;
+            border: 1px solid rgba(14, 116, 144, 0.7);
+            background: rgba(8, 51, 68, 0.35);
+            border-radius: 0.375rem;
         }
 
-        .cursor {
-            display: inline-block;
-            width: 10px;
-            height: 1.2em;
-            background-color: #66FCF1;
-            animation: blink 1s step-end infinite;
-            box-shadow: 0 0 5px #66FCF1, 0 0 10px #66FCF1;
+        .tone-info {
+            color: #a5f3fc;
         }
 
-        @keyframes blink {
-
-            from,
-            to {
-                background-color: transparent;
-            }
-
-            50% {
-                background-color: #66FCF1;
-            }
+        .tone-success {
+            color: #34d399;
+            border-color: rgba(16, 185, 129, 0.55);
+            background: rgba(6, 78, 59, 0.28);
         }
 
-        .alert-text {
-            color: #ff0000;
-            text-shadow: 0 0 5px #ff0000, 0 0 10px #ff0000;
-            animation: blink-red-text 1.5s step-end infinite;
+        .tone-warning {
+            color: #fcd34d;
+            border-color: rgba(245, 158, 11, 0.55);
+            background: rgba(120, 53, 15, 0.25);
         }
 
-        @keyframes blink-red-text {
+        .tone-error {
+            color: #f87171;
+            border-color: rgba(239, 68, 68, 0.55);
+            background: rgba(127, 29, 29, 0.28);
+        }
 
-            from,
-            to {
-                opacity: 1;
-            }
+        .quick-cmd-btn {
+            padding: 0.25rem 0.6rem;
+            font-size: 0.75rem;
+            border-radius: 0.25rem;
+            border: 1px solid rgba(14, 116, 144, 0.75);
+            background: rgba(8, 51, 68, 0.5);
+            color: #67e8f9;
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
 
-            50% {
-                opacity: 0.6;
+        .quick-cmd-btn:hover {
+            background: rgba(21, 94, 117, 0.7);
+            border-color: #22d3ee;
+            color: #ffffff;
+        }
+
+        .status-badge {
+            padding: 0.2rem 0.55rem;
+            border-radius: 0.25rem;
+            font-size: 0.6875rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            border: 1px solid;
+        }
+
+        .status-badge--ghost {
+            color: #fcd34d;
+            border-color: rgba(245, 158, 11, 0.6);
+            background: rgba(120, 53, 15, 0.35);
+        }
+
+        .status-badge--active {
+            color: #34d399;
+            border-color: rgba(16, 185, 129, 0.6);
+            background: rgba(6, 78, 59, 0.35);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .animate-ping {
+                animation: none !important;
             }
         }
     </style>
 </head>
 
-<body>
-    <div class="vhs-wrapper">
-        <div id="terminal" class="terminal content-glitch" onclick="initiateConnection()">
-            <div id="terminal-output" class="text-sm md:text-base"></div>
-            <div id="input-line" class="flex" style="display: none;">
-                <span id="prompt-symbol" class="text-green-400" style="color: #66FCF1;">sombra@kuar-tor:~$</span>
-                <input type="text" id="command-input" class="prompt-input flex-1 ml-2">
-                <span class="cursor"></span>
-            </div>
+<body class="crt-overlay flex flex-col p-3 md:p-6">
+    <!-- Top Bar -->
+    <header class="flex flex-wrap justify-between items-center gap-2 pb-3 border-b border-cyan-800/60 z-30">
+        <div class="flex items-center gap-3">
+            <span id="statusDot" class="w-3 h-3 rounded-full bg-amber-400 animate-ping" aria-hidden="true"></span>
+            <h1 class="font-bold text-sm md:text-base tracking-wider crt-glow text-cyan-300">
+                S.O.M.B.R.A. // SOMBRA-OS (KUAR-TOR v2.4)
+            </h1>
         </div>
-    </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <span id="protocolStatusBadge" class="status-badge status-badge--ghost">
+                PROTOCOLO FANTASMA: ATIVO
+            </span>
+            <span id="coreIntegrityBadge" class="text-[11px] text-cyan-400 font-mono hidden sm:inline">
+                NÚCLEO: 0/3
+            </span>
+            <button type="button" id="audioToggleBtn"
+                class="px-3 py-1 bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-700/80 text-cyan-300 rounded text-xs transition"
+                aria-label="Alternar efeitos sonoros">
+                Som: ON
+            </button>
+            <a href="../index.html"
+                class="px-3 py-1 bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-700/80 text-cyan-300 rounded text-xs transition flex items-center gap-1.5 no-underline">
+                &larr; Menu
+            </a>
+        </div>
+    </header>
 
+    <!-- Quick Commands Bar (Desktop & Mobile) -->
+    <nav id="quickCommandsBar" aria-label="Comandos rápidos"
+        class="flex flex-wrap items-center gap-1.5 py-2 border-b border-cyan-900/60 z-30">
+    </nav>
+
+    <!-- Terminal Screen -->
+    <main class="flex-1 flex flex-col pt-3 overflow-hidden z-10">
+        <div id="terminalOutput" class="flex-1 overflow-y-auto terminal-scroll pr-2 space-y-2 text-xs md:text-sm"
+            role="log" aria-live="polite">
+        </div>
+
+        <!-- Prompt Input Bar -->
+        <div class="mt-3 pt-2 border-t border-cyan-900/80 flex items-center gap-2">
+            <span id="promptSymbol" class="text-amber-400 font-bold shrink-0">sombra@kuar-tor:~$</span>
+            <input type="text" id="terminalInput" autofocus autocomplete="off" spellcheck="false"
+                aria-label="Comando do terminal Sombra OS"
+                placeholder="Digite um comando (ex: ajuda, ls, status)..."
+                class="flex-1 bg-transparent border-none text-cyan-200 text-xs md:text-sm focus:outline-none focus:ring-0 crt-glow">
+            <button type="button" id="terminalSendBtn"
+                class="px-3 py-1 bg-cyan-900/40 hover:bg-cyan-800 border border-cyan-700 text-cyan-300 text-xs rounded transition">
+                ENTER
+            </button>
+        </div>
+    </main>
+
+    <script src="../src/core/audio-sfx-engine.js"></script>
+    <script src="../src/core/sombra-os-engine.js"></script>
     <script>
-        const terminalOutput = document.getElementById('terminal-output');
-        const inputField = document.getElementById('command-input');
-        const inputLine = document.getElementById('input-line');
-        const promptSymbol = document.getElementById('prompt-symbol');
-        let isAudioStarted = false;
-        let typeSound;
-        let isProtocoloFantasmaActive = true;
-        let alertInterval;
+        (function () {
+            'use strict';
 
-        // Conteúdo dos arquivos criptografados
-        const encryptedContent = {
-            'manifesto_vazio.enc': {
-                password: 'ecos',
-                content: `
-MANIFESTO DO VAZIO - FRAGMENTO 7
----------------------------------
-O silêncio será a única verdade. A forma é uma ilusão. A matéria, uma mentira.
-Nós somos os Ecos da canção final, a entropia feita vontade. Kuar-Tor não é uma conquista, é um sacrifício.
-A Corrupção é a nossa bênção, a primeira nota da sinfonia do nada.
-Quando o último Guardião cair, a porta se abrirá e a paz do esquecimento abraçará tudo.
-Não temam o Vazio. Anseiem por ele.
-                `
-            },
-            'projeto_quimera.enc': {
-                password: 'inventor',
-                content: `
-PROJETO QUIMERA - LOG DE LAPLACE XANG
----------------------------------------
-ENTRADA 1: A Corrupção... fascinante. Não é meramente biológica ou mágica. É informacional. Um código que reescreve a realidade. Os espécimes coletados demonstram uma capacidade de adaptação sem precedentes.
+            const outputEl = document.getElementById('terminalOutput');
+            const inputEl = document.getElementById('terminalInput');
+            const sendBtn = document.getElementById('terminalSendBtn');
+            const promptEl = document.getElementById('promptSymbol');
+            const quickBarEl = document.getElementById('quickCommandsBar');
+            const protocolBadgeEl = document.getElementById('protocolStatusBadge');
+            const coreBadgeEl = document.getElementById('coreIntegrityBadge');
+            const statusDotEl = document.getElementById('statusDot');
+            const audioToggleBtn = document.getElementById('audioToggleBtn');
 
-ENTRADA 4: A fusão de tecnologia e a anomalia da Corrupção é possível. Os primeiros testes resultaram em falhas catastróficas, mas o potencial é ilimitado. Uma arma? Uma cura? Uma nova forma de vida?
+            const engine = new window.SombraOsEngine();
+            const sfx = window.AudioSfxEngine || null;
 
-ENTRADA 9: Sucesso. O protótipo 'Quimera' está estável. Ele pode assimilar e replicar qualquer tecnologia ou habilidade biológica. No entanto, sua consciência é... instável. Fragmentada. Parece ouvir os sussurros do Vazio. Preciso de mais amostras do núcleo da Corrupção para aperfeiçoá-lo. Este é o meu maior trabalho. O auge da minha genialidade como Inventor. O mundo não está preparado.
-`
+            function updateStatusIndicators() {
+                const state = engine.getState();
+                promptEl.textContent = engine.getPrompt();
+
+                if (state.protocoloFantasmaActive) {
+                    protocolBadgeEl.textContent = 'PROTOCOLO FANTASMA: ATIVO';
+                    protocolBadgeEl.className = 'status-badge status-badge--ghost';
+                    statusDotEl.className = 'w-3 h-3 rounded-full bg-amber-400 animate-ping';
+                } else {
+                    protocolBadgeEl.textContent = 'REDE S.O.M.B.R.A.: ATIVA';
+                    protocolBadgeEl.className = 'status-badge status-badge--active';
+                    statusDotEl.className = 'w-3 h-3 rounded-full bg-emerald-400 animate-ping';
+                }
+
+                coreBadgeEl.textContent = `NÚCLEO: ${state.restoredFragments.length}/3`;
             }
-        };
 
-        // Filesystem com contexto da campanha Kuar-Tor
-        let filesystem = {
-            'leia-me.txt': 'AVISO: As informações contidas neste sistema são confidenciais. O acesso não autorizado será rastreado. A curiosidade é uma virtude, mas a discrição é uma arte.',
-            'memoria_corrompida.log': `
-*** ALERTA DE SISTEMA: FALHA CRÍTICA NO NÚCLEO DE MEMÓRIA ***
-----------------------------------------------------------------
-O núcleo de memória principal da S.O.M.B.R.A., contendo dados estratégicos sobre o Vazio, "Aquele que Tocou o Vazio" e contramedidas, está fragmentado.
-
-ANÁLISE: A memória foi dividida em três fragmentos de dados distintos, cada um ligado a uma das Três Famílias Fundadoras.
-
-- FRAGMENTO 1: Protocolo ZHAUW. Última localização conhecida: Furianisch, A cidade-fortaleza da família Zhauw.
-- FRAGMENTO 2: Protocolo YANG. Última localização conhecida: Arquivos do Templo de Elementalis, o centro de poder da família Yang.
-- FRAGMENTO 3: Protocolo XANG. Última localização conhecida: Nos Laboratórios do Inventor, cidade Xang.
-
-DIRETIVA: Recuperar os três fragmentos é essencial para restaurar a capacidade total da S.O.M.B.R.A. e entender como enfrentar a ameaça principal. Proceda com extrema cautela.
-`,
-            'sombra_protocolo.txt': `
-PROTOCOLO DE FUNDAÇÃO - S.O.M.B.R.A
-------------------------------------
-NOME: Solução Organizacional para Monitoramento de Brechas e Recontenção de Anomalias (S.O.M.B.R.A)
-FUNDADOR: O Inventor
-LÍDER ORIGINAL: [DADOS CORROMPIDOS]
-DIRETIVA PRIMÁRIA: Servir como uma força-tarefa oculta, operando fora da burocracia da Aliança de Extermínio e dos interesses políticos dos reinos financiadores.
-OBJETIVOS:
-1. Executar missões de alta periculosidade e importância estratégica em Kuar-Tor.
-2. Investigar a origem do Vazio e da Corrupção sem interferências externas.
-3. Conter anomalias perigosas liberadas dos antigos laboratórios do Inventor após o cataclismo.
-4. Operar com total autonomia e sigilo. O fracasso não é uma opção; o anonimato é a nossa maior arma.
-`,
-            'dossie_anya.txt': `
-DOSSIÊ CONFIDENCIAL - ATIVO 'ANYA'
------------------------------------------
-NOME: Anya, "A Estrategista de Ferro"
-AFILIAÇÃO: Império do Sol Poente
-STATUS: Candidata principal para liderança da Terceira Expedição.
-
-AVALIAÇÃO INTERNA DO IMPÉRIO (Interceptada):
-"Anya representa o futuro da nossa expansão. Ela tem a visão e a crueldade necessárias para domar Kuar-Tor. Os fracassos das expedições anteriores foram de liderança, não de força. Anya é a solução. Sua promoção para General e Comandante é a nossa maior prioridade estratégica. Ela não irá falhar."
-
-NOSSA RECOMENDAÇÃO (ANÁLISE S.O.M.B.R.A.):
-A ascensão de Anya é o cenário ideal. Sua força e ímpeto a colocarão em rota de colisão direta com a anomalia-alvo, "Aquele que Tocou o Vazio". Ela será a ponta de lança que o Império acredita controlar, mas que na verdade abrirá o caminho para nós. Enquanto ela gasta seus recursos e força no confronto direto, nós observaremos, aprenderemos e agiremos na brecha que ela inevitavelmente criará. Sua promoção não deve ser impedida; deve ser garantida. Ela é a chave para forçar a mão do nosso verdadeiro inimigo.
-`,
-            'manual_hackeado.txt': `
-SISTEMA +2D6 - GUIA RÁPIDO (VERSÃO PIRATA)
-------------------------------------------
-- TESTES: Role 2d6 e some o bônus do Atributo relevante. O alvo padrão é 8.
-- CRÍTICOS: Acerto (12) e Falha (2).
-- ATRIBUTOS CHAVE: FOR, DES, CON, INT, SAB, CAR.
->> Fim do arquivo. Este manual foi simplificado para acesso rápido em campo. <<
-            `,
-            'log_missao_eco.txt': `
-LOG DE MISSÃO FRAGMENTADO - RECUPERADO
----------------------------------------
-...dados corrompidos...
-Entrada 3: A "Corrupção" não é uma praga, é uma consciência. Ela sussurra nas sombras, torce a realidade. Encontramos uma estrutura antiga, pulsando com a mesma energia sombria. Parece ser a fonte.
-Entrada 5: A névoa escarlate está se espalhando a partir do epicentro. Criaturas que a respiram se tornam... outras coisas. Hostis. Deformadas. Ecos do que eram antes.
-Entrada 7: O Guardião caiu. A energia o consumiu. Ele agora protege a fonte. Não podemos passar. O Vazio está mais perto... A equipe...
-...dados corrompidos...
-FIM DA TRANSMISSÃO
-            `,
-            'manifesto_vazio.enc': 'DADOS CRIPTOGRAFADOS - ALGORITMO SOMBRIO v.3.4',
-            'projeto_quimera.enc': 'DADOS CRIPTOGRAFADOS - PROTOCOLO XANG v.7.1'
-        };
-
-        // Command definitions
-        const commands = {
-            'help': {
-                description: 'Exibe a lista de comandos disponíveis.',
-                execute: () => {
-                    const availableCommands = Object.keys(commands).map(cmd => `  ${cmd.padEnd(12)} - ${commands[cmd].description}`).join('\n');
-                    return `Comandos disponíveis no Sombra OS:\n${availableCommands}`;
+            function updateAudioButtonLabel() {
+                if (!sfx || typeof sfx.isMuted !== 'function') {
+                    audioToggleBtn.textContent = 'Som: N/D';
+                    return;
                 }
-            },
-            'ls': {
-                description: 'Lista os arquivos no diretório atual.',
-                execute: () => {
-                    return Object.keys(filesystem).join('   ');
-                }
-            },
-            'cat': {
-                description: 'Exibe o conteúdo de um arquivo. Uso: cat [arquivo]',
-                execute: (args) => {
-                    const fileName = args[0];
-                    if (!fileName) {
-                        return 'Uso: cat [arquivo]';
-                    }
-                    if (fileName.endsWith('.enc')) {
-                        return `ERRO: Arquivo criptografado. Use o comando 'decrypt [arquivo] [senha]' para acessar.`;
-                    }
-                    if (filesystem[fileName]) {
-                        return filesystem[fileName];
-                    }
-                    return `cat: ${fileName}: Arquivo ou diretório não encontrado`;
-                }
-            },
-            'decrypt': {
-                description: 'Descriptografa um arquivo. Uso: decrypt [arquivo] [senha]',
-                execute: (args) => {
-                    const fileName = args[0];
-                    const password = args[1];
+                audioToggleBtn.textContent = sfx.isMuted() ? 'Som: OFF' : 'Som: ON';
+            }
 
-                    if (!fileName || !password) {
-                        return 'Uso: decrypt [arquivo] [senha]';
-                    }
-
-                    const encryptedFile = encryptedContent[fileName];
-                    if (encryptedFile && password.toLowerCase() === encryptedFile.password) {
-                        const newFileName = fileName.replace('.enc', '.txt');
-                        filesystem[newFileName] = encryptedFile.content;
-                        delete filesystem[fileName];
-                        delete encryptedContent[fileName];
-                        return `Arquivo '${fileName}' descriptografado com sucesso como '${newFileName}'.`;
-                    } else {
-                        return `Falha na descriptografia. Senha incorreta ou arquivo não encontrado.`;
-                    }
-                }
-            },
-            'status': {
-                description: 'Exibe o último relatório e a diretiva atual da S.O.M.B.R.A.',
-                execute: () => {
-                    return `
--- ÚLTIMO RELATÓRIO DA S.O.M.B.R.A --
---------------------------------------------------
-DATA: 30 anos atrás (data exata corrompida)
-STATUS DA ORGANIZAÇÃO: Inativa. Recuo estratégico.
-EVENTO CRÍTICO: Líder da S.O.M.B.R.A, [DADOS CORROMPIDOS], morto em combate.
-CAUSA: Encontro com hostil de classe apocalíptica, designado "Aquele que Tocou o Vazio". Hostil demonstrou capacidades de aniquilação além dos parâmetros conhecidos. Impossível de eliminar com os recursos atuais.
-
--- NOVA DIRETIVA --
---------------------------------------------------
-PROTOCOLO FANTASMA ATIVADO: A S.O.M.B.R.A deve recuar para as sombras. Todas as operações cessam. A nova missão primária é a sobrevivência e a pesquisa. Descobrir uma maneira de neutralizar "Aquele que Tocou o Vazio".
-
-DIRETIVA SECUNDÁRIA: Anomalias dos antigos laboratórios de Laplace estão livres em Kuar-Tor e sofreram mutações perigosas. Agentes remanescentes devem, quando possível, conter essas anomalias e transportá-las para o "Nexo do Paradoxo" para estudo e contenção.
-`;
-                }
-            },
-            'reactivate': {
-                description: 'Reativa a S.O.M.B.R.A. Requer senha do antigo líder.',
-                execute: (args) => {
-                    const password = args[0];
-                    if (!password) {
-                        return 'Uso: reactivate [senha]';
-                    }
-
-                    if (password.toLowerCase() === 'hunhow') {
-                        if (isProtocoloFantasmaActive) {
-                            isProtocoloFantasmaActive = false;
-                            clearInterval(alertInterval);
-                            promptSymbol.textContent = 'agente@sombra-ativa:~$';
-                            return 'SENHA ACEITA. PROTOCOLO FANTASMA DESATIVADO.\n\nA S.O.M.B.R.A. ESTÁ DE VOLTA.\n\nBEM-VINDO, DIRETOR.';
-                        } else {
-                            return 'S.O.M.B.R.A. já está ativa.';
+            function playResultSfx(result) {
+                if (!sfx || !result) return;
+                try {
+                    if (result.command === 'rolar' && result.meta) {
+                        if (result.meta.isCrit && typeof sfx.playCriticalSuccess === 'function') {
+                            sfx.playCriticalSuccess();
+                        } else if (result.meta.isFumble && typeof sfx.playCriticalFailure === 'function') {
+                            sfx.playCriticalFailure();
+                        } else if (typeof sfx.playDiceRoll === 'function') {
+                            sfx.playDiceRoll();
                         }
-                    } else {
-                        return 'ERRO: Senha de reativação incorreta.';
-                    }
-                }
-            },
-            'whoami': {
-                description: 'Exibe o nome do usuário atual.',
-                execute: () => isProtocoloFantasmaActive ? 'sombra' : 'agente'
-            },
-            'date': {
-                description: 'Exibe a data e hora atuais.',
-                execute: () => new Date().toLocaleString('pt-BR')
-            },
-            'echo': {
-                description: 'Exibe uma linha de texto. Uso: echo [texto]',
-                execute: (args) => args.join(' ')
-            },
-            'clear': {
-                description: 'Limpa a tela do terminal.',
-                execute: () => {
-                    terminalOutput.innerHTML = '';
-                    return ''; // No output for clear command
-                }
-            }
-        };
-
-        const bootSequence = [
-            "Inicializando Sombra OS v2.0 (Kernel 8.1.0-fragmentado)...",
-            "Verificando memória... OK",
-            "Montando sistema de arquivos criptografado... OK",
-            "Iniciando serviços de rede furtiva...",
-            "Conexão segura estabelecida com o servidor 'O Olho'.",
-            "ERRO CRÍTICO: Falha na integridade do núcleo de memória. Dados fragmentados.",
-            "ALERTA: Protocolo Fantasma ATIVO.",
-            " ",
-            "Bem-vindo ao Sombra OS, Agente.",
-            "Leia 'memoria_corrompida.log' para detalhes da missão.",
-        ];
-
-        function focusInput() {
-            inputField.focus();
-        }
-
-        async function typeWriter(text, element, speed = 20) {
-            return new Promise(resolve => {
-                let i = 0;
-                function type() {
-                    if (i < text.length) {
-                        if (typeSound && text.charAt(i) !== ' ' && text.charAt(i) !== '\n') {
-                            typeSound.triggerAttackRelease("C6", "0.05");
-                        }
-                        element.innerHTML += text.charAt(i);
-                        i++;
-                        terminal.scrollTop = terminal.scrollHeight;
-                        setTimeout(type, speed);
-                    } else {
-                        resolve();
-                    }
-                }
-                type();
-            });
-        }
-
-        async function typeWriterSilent(text, element, speed = 50) {
-            return new Promise(resolve => {
-                let i = 0;
-                function type() {
-                    if (i < text.length) {
-                        element.innerHTML += text.charAt(i);
-                        i++;
-                        terminal.scrollTop = terminal.scrollHeight;
-                        setTimeout(type, speed);
-                    } else {
-                        resolve();
-                    }
-                }
-                type();
-            });
-        }
-
-        async function playDialUpSound() {
-            return new Promise(async (resolve) => {
-                const dialMsg = document.createElement('p');
-                terminalOutput.appendChild(dialMsg);
-                await typeWriter("ESTABELECENDO CONEXÃO SEGURA...", dialMsg, 50);
-
-                const noise = new Tone.Noise("white").toDestination();
-                const synth = new Tone.FMSynth({
-                    harmonicity: 3, modulationIndex: 10,
-                    envelope: { attack: 0.01, decay: 0.2, sustain: 0.2, release: 0.2 },
-                    modulationEnvelope: { attack: 0.01, decay: 0.2, sustain: 0.2, release: 0.2 }
-                }).toDestination();
-
-                noise.volume.value = -20;
-
-                const dtmf = (f1, f2) => {
-                    const o1 = new Tone.Oscillator(f1, "sine").toDestination();
-                    const o2 = new Tone.Oscillator(f2, "sine").toDestination();
-                    o1.volume.value = -15; o2.volume.value = -15;
-                    o1.start().stop("+0.15"); o2.start().stop("+0.15");
-                };
-
-                Tone.Transport.scheduleOnce(() => dtmf(697, 1209), "0.1");
-                Tone.Transport.scheduleOnce(() => dtmf(770, 1336), "0.4");
-                Tone.Transport.scheduleOnce(() => dtmf(852, 1477), "0.7");
-
-                Tone.Transport.scheduleOnce(() => {
-                    noise.start().stop("+2.5");
-                    synth.triggerAttackRelease("C2", "0.2", Tone.now());
-                    synth.frequency.rampTo("C4", 1, Tone.now() + 0.5);
-                }, "1.0");
-
-                Tone.Transport.scheduleOnce(async () => {
-                    new Tone.Synth().toDestination().triggerAttackRelease("C5", "0.5");
-                    dialMsg.textContent = "CONECTADO.";
-                    resolve();
-                }, "3.5");
-
-                Tone.Transport.start();
-            });
-        }
-
-        async function handleCommand() {
-            const fullCommand = inputField.value.trim();
-            if (fullCommand === '') return;
-
-            const commandElement = document.createElement('p');
-            commandElement.textContent = `${promptSymbol.textContent} ${fullCommand}`;
-            terminalOutput.appendChild(commandElement);
-
-            inputField.value = '';
-            inputLine.style.display = 'none';
-
-            const [command, ...args] = fullCommand.toLowerCase().split(' ');
-
-            let output = '';
-            if (commands[command]) {
-                output = commands[command].execute(args);
-            } else {
-                output = `Sombra: comando não encontrado: ${command}`;
-            }
-
-            if (output) {
-                const responseElement = document.createElement('p');
-                responseElement.className = "text-green-400 my-2";
-                responseElement.style.color = "#66FCF1";
-                terminalOutput.appendChild(responseElement);
-                await typeWriter(output, responseElement);
-            }
-
-            inputLine.style.display = 'flex';
-            terminal.scrollTop = terminal.scrollHeight;
-            focusInput();
-        }
-
-        function startAlerts() {
-            if (isProtocoloFantasmaActive) {
-                alertInterval = setInterval(async () => {
-                    if (!isProtocoloFantasmaActive) {
-                        clearInterval(alertInterval);
                         return;
                     }
-                    const isInputVisible = inputLine.style.display !== 'none';
-                    if (!isInputVisible) return; // Don't show alert if a command is running
-
-                    inputLine.style.display = 'none';
-
-                    const alertElement = document.createElement('p');
-                    alertElement.className = 'alert-text my-2';
-                    terminalOutput.appendChild(alertElement);
-                    await typeWriter(">> ALERTA: PROTOCOLO FANTASMA ATIVO. DIRETIVA PRIMÁRIA: SOBREVIVÊNCIA E PESQUISA. <<", alertElement, 30);
-
-                    terminal.scrollTop = terminal.scrollHeight;
-                    inputLine.style.display = 'flex';
-                    focusInput();
-                }, 60000); // 60 seconds
+                    if (result.tone === 'success' && typeof sfx.playHeal === 'function') {
+                        sfx.playHeal();
+                    } else if (result.tone === 'error' && typeof sfx.playDamageTaken === 'function') {
+                        sfx.playDamageTaken();
+                    } else if (typeof sfx.playConditionToggle === 'function') {
+                        sfx.playConditionToggle();
+                    }
+                } catch (_err) {
+                    // Fallback silencioso caso o navegador bloqueie áudio
+                }
             }
-        }
 
-        inputField.addEventListener('keydown', function (event) {
-            if (event.key === 'Enter') {
-                handleCommand();
+            function appendCommandEcho(cmdText) {
+                const line = document.createElement('div');
+                line.className = 'terminal-entry text-amber-300 font-bold mt-2';
+                line.textContent = `${engine.getPrompt()} ${cmdText}`;
+                outputEl.appendChild(line);
+                outputEl.scrollTop = outputEl.scrollHeight;
             }
-        });
 
-        async function startTerminal() {
-            for (const line of bootSequence) {
-                const lineElement = document.createElement('p');
-                terminalOutput.appendChild(lineElement);
-                await typeWriter(line, lineElement, 20);
+            function appendOutputLine(text, tone) {
+                if (!text) return;
+                const box = document.createElement('div');
+                const safeTone = ['info', 'success', 'warning', 'error'].includes(tone) ? tone : 'info';
+                box.className = `terminal-entry terminal-box tone-${safeTone}`;
+                box.textContent = text;
+                outputEl.appendChild(box);
+                outputEl.scrollTop = outputEl.scrollHeight;
             }
-            inputLine.style.display = 'flex';
-            focusInput();
-            startAlerts();
-        }
 
-        async function initiateConnection() {
-            if (isAudioStarted) {
-                focusInput();
-                return;
+            function renderBoot() {
+                outputEl.replaceChildren();
+                const bootLines = engine.getBootSequence();
+                const bootBox = document.createElement('div');
+                bootBox.className = 'terminal-entry terminal-box tone-info';
+                bootBox.textContent = bootLines.join('\n');
+                outputEl.appendChild(bootBox);
+                updateStatusIndicators();
             }
-            isAudioStarted = true;
 
-            terminalOutput.innerHTML = '';
-            await Tone.start();
+            function renderQuickCommands() {
+                quickBarEl.replaceChildren();
+                const commands = engine.getQuickCommands();
+                commands.forEach(cmd => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'quick-cmd-btn';
+                    btn.textContent = cmd;
+                    btn.addEventListener('click', () => {
+                        window.runCommand(cmd);
+                        inputEl.focus();
+                    });
+                    quickBarEl.appendChild(btn);
+                });
+            }
 
-            typeSound = new Tone.PolySynth(Tone.MembraneSynth, {
-                "pitchDecay": 0.008,
-                "octaves": 2,
-                "envelope": { "attack": 0.001, "decay": 0.1, "sustain": 0.01, "release": 0.01 },
-            }).toDestination();
-            typeSound.volume.value = -25;
+            window.runCommand = function (cmdStr) {
+                const raw = String(cmdStr || '').trim();
+                if (!raw) return;
 
-            await playDialUpSound();
-            await startTerminal();
-        }
+                appendCommandEcho(raw);
+                const result = engine.executeCommand(raw);
 
-        window.onload = async () => {
-            const initialMsg = document.createElement('p');
-            terminalOutput.appendChild(initialMsg);
-            await typeWriterSilent("CLIQUE PARA INICIAR CONEXÃO...", initialMsg, 50);
-        };
+                if (result.action === 'clear') {
+                    outputEl.replaceChildren();
+                } else if (result.action === 'reset') {
+                    renderBoot();
+                    appendOutputLine(result.text, result.tone);
+                } else if (result.text) {
+                    appendOutputLine(result.text, result.tone);
+                }
 
+                updateStatusIndicators();
+                playResultSfx(result);
+            };
+
+            function submitInput() {
+                const val = inputEl.value;
+                inputEl.value = '';
+                window.runCommand(val);
+            }
+
+            window.submitInput = submitInput;
+            window.sombraEngine = engine;
+
+            inputEl.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    submitInput();
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    inputEl.value = engine.getHistoryEntry('up');
+                } else if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    inputEl.value = engine.getHistoryEntry('down');
+                } else if (e.key === 'Tab') {
+                    e.preventDefault();
+                    const res = engine.autocomplete(inputEl.value);
+                    if (res.completed) {
+                        inputEl.value = res.completed;
+                    }
+                    if (res.matches.length > 1) {
+                        appendOutputLine(`Sugestões: ${res.matches.join('   ')}`, 'info');
+                    }
+                }
+            });
+
+            sendBtn.addEventListener('click', () => {
+                submitInput();
+                inputEl.focus();
+            });
+
+            outputEl.addEventListener('click', () => {
+                const selection = window.getSelection ? String(window.getSelection()) : '';
+                if (!selection) {
+                    inputEl.focus();
+                }
+            });
+
+            audioToggleBtn.addEventListener('click', () => {
+                if (sfx && typeof sfx.toggleMute === 'function') {
+                    sfx.toggleMute();
+                }
+                updateAudioButtonLabel();
+                inputEl.focus();
+            });
+
+            renderQuickCommands();
+            renderBoot();
+            updateAudioButtonLabel();
+            inputEl.focus();
+        })();
     </script>
 </body>
 
