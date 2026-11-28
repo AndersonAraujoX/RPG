@@ -24,6 +24,8 @@
     <script src="../src/core/item-catalog-engine.js"></script>
     <script src="../src/core/character-inventory-bridge.js"></script>
     <script src="../src/core/audio-sfx-engine.js"></script>
+    <script src="../src/core/grid-inventory-engine.js"></script>
+    <script src="../src/ui/embedded-briefcase-controller.js"></script>
 
     <style>
         body {
@@ -278,6 +280,99 @@
             color: #a1a1aa;
             margin-top: 0.25rem;
             white-space: normal;
+        }
+
+        :root {
+            --briefcase-cell: 42px;
+        }
+
+        @media (max-width: 640px) {
+            :root {
+                --briefcase-cell: 34px;
+            }
+        }
+
+        .briefcase-grid {
+            position: relative;
+            display: grid;
+            gap: 2px;
+            background: #0b1220;
+            padding: 6px;
+            border: 2px solid #475569;
+            border-radius: 10px;
+            width: max-content;
+            box-shadow: 0 0 22px rgba(0, 0, 0, 0.75) inset;
+        }
+
+        .briefcase-cell {
+            width: var(--briefcase-cell);
+            height: var(--briefcase-cell);
+            background: rgba(30, 41, 59, 0.55);
+            border: 1px solid rgba(100, 116, 139, 0.35);
+            border-radius: 2px;
+        }
+
+        .briefcase-cell.ok {
+            background: rgba(16, 185, 129, 0.35);
+            border-color: #10b981;
+        }
+
+        .briefcase-cell.bad {
+            background: rgba(239, 68, 68, 0.35);
+            border-color: #ef4444;
+        }
+
+        .briefcase-placed {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 10px;
+            line-height: 1.1;
+            padding: 2px;
+            cursor: grab;
+            border: 2px solid;
+            border-radius: 6px;
+            overflow: hidden;
+            user-select: none;
+            z-index: 2;
+            color: #f8fafc;
+        }
+
+        .briefcase-placed.selected {
+            box-shadow: 0 0 0 2px #fde047, 0 0 14px rgba(253, 224, 71, 0.85);
+        }
+
+        .briefcase-cat-Armas {
+            background: rgba(127, 29, 29, 0.8);
+            border-color: #f87171;
+        }
+
+        .briefcase-cat-Armaduras {
+            background: rgba(30, 58, 138, 0.8);
+            border-color: #60a5fa;
+        }
+
+        .briefcase-cat-Escudos {
+            background: rgba(21, 94, 117, 0.8);
+            border-color: #22d3ee;
+        }
+
+        .briefcase-cat-Consumíveis {
+            background: rgba(20, 83, 45, 0.8);
+            border-color: #4ade80;
+        }
+
+        .briefcase-cat-Aventura {
+            background: rgba(120, 53, 15, 0.8);
+            border-color: #fbbf24;
+        }
+
+        .briefcase-cat-default {
+            background: rgba(51, 65, 85, 0.85);
+            border-color: #94a3b8;
         }
 
         @media print {
@@ -1105,11 +1200,12 @@
                                         title="Gerenciador global e baú do grupo">
                                         <i class="fa-solid fa-boxes-stacked"></i> Baú da Guilda
                                     </a>
-                                    <a href="inventario_grid.html" target="_blank"
-                                        class="px-3 py-1.5 bg-amber-600/20 border border-amber-500/50 hover:bg-amber-600/30 text-amber-300 rounded text-xs font-cinzel flex items-center gap-1.5 transition"
-                                        title="Abrir Maleta Tática em grade estilo Resident Evil">
+                                    <button type="button" id="scrollToBriefcaseBtn"
+                                        onclick="document.getElementById('embeddedBriefcaseSection')?.scrollIntoView({ behavior: 'smooth', block: 'center' })"
+                                        class="px-3 py-1.5 bg-amber-600/20 border border-amber-500/50 hover:bg-amber-600/30 text-amber-300 rounded text-xs font-cinzel flex items-center gap-1.5 transition cursor-pointer"
+                                        title="Ir para a Maleta Tática em grade integrada abaixo">
                                         <i class="fa-solid fa-briefcase text-amber-400"></i> Maleta Tática
-                                    </a>
+                                    </button>
                                 </div>
                             </div>
 
@@ -1205,6 +1301,103 @@
                                 </h5>
                                 <div id="editBackpackGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1">
                                     <!-- Renderizado dinamicamente -->
+                                </div>
+                            </div>
+
+                            <!-- Maleta Tática Embutida (Grade Geométrica +2d6) -->
+                            <div id="embeddedBriefcaseSection" class="bg-neutral-950/90 border border-amber-500/40 rounded-xl p-3.5 sm:p-4 space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 pb-2.5">
+                                    <div>
+                                        <h5 class="text-xs sm:text-sm font-bold font-cinzel text-amber-300 flex items-center gap-1.5">
+                                            <i class="fa-solid fa-briefcase text-amber-400"></i> Maleta Tática (Grade Geométrica +2d6)
+                                        </h5>
+                                        <p class="text-[11px] text-gray-400">Arraste itens, clique para selecionar, pressione <kbd class="px-1 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-amber-300 font-mono">R</kbd> para girar ou <kbd class="px-1 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-red-300 font-mono">Del</kbd> para descartar.</p>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span id="sheetBriefcaseStats" class="text-[11px] font-mono px-2.5 py-1 rounded bg-neutral-900 border border-cyan-500/40 text-cyan-300">Maleta 8×6</span>
+                                        <a href="inventario_grid.html" target="_blank"
+                                            class="px-2.5 py-1 bg-neutral-800 hover:bg-neutral-700 border border-neutral-600 text-gray-300 rounded text-[11px] transition flex items-center gap-1"
+                                            title="Abrir Maleta Tática em tela cheia">
+                                            <i class="fa-solid fa-up-right-from-square text-[10px]"></i> Tela Cheia
+                                        </a>
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex flex-wrap gap-1.5 text-xs">
+                                        <button type="button" id="btnSheetBriefcaseImport" class="px-2.5 py-1 rounded border border-cyan-500/50 bg-cyan-950/40 hover:bg-cyan-900/60 text-cyan-300 transition cursor-pointer">
+                                            <i class="fa-solid fa-file-import mr-1"></i> Importar da Ficha
+                                        </button>
+                                        <button type="button" id="btnSheetBriefcaseRotate" class="px-2.5 py-1 rounded border border-amber-500/50 bg-amber-950/30 hover:bg-amber-900/50 text-amber-300 transition cursor-pointer">
+                                            <i class="fa-solid fa-rotate-right mr-1"></i> Girar (R)
+                                        </button>
+                                        <button type="button" id="btnSheetBriefcaseRemove" class="px-2.5 py-1 rounded border border-red-500/50 bg-red-950/30 hover:bg-red-900/50 text-red-300 transition cursor-pointer">
+                                            <i class="fa-solid fa-trash mr-1"></i> Descartar
+                                        </button>
+                                        <button type="button" id="btnSheetBriefcaseClear" class="px-2.5 py-1 rounded border border-neutral-600 bg-neutral-900 hover:bg-neutral-800 text-gray-300 transition cursor-pointer">
+                                            Esvaziar
+                                        </button>
+                                    </div>
+                                    <span id="sheetBriefcaseMsg" class="text-[11px] text-amber-300 font-medium min-h-[1rem]"></span>
+                                </div>
+
+                                <div class="grid grid-cols-1 xl:grid-cols-[auto_1fr] gap-4 items-start">
+                                    <div class="overflow-x-auto pb-1">
+                                        <div id="sheet-case-grid" class="briefcase-grid"></div>
+                                    </div>
+
+                                    <div class="space-y-3">
+                                        <!-- Criador Rápido na Grade (1x1 para Consumíveis) -->
+                                        <div class="bg-neutral-900/90 border border-neutral-700/80 rounded-lg p-3 space-y-2">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <span class="text-xs font-bold font-cinzel text-amber-300">Criar Item na Grade</span>
+                                                <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 font-mono">1×1 Consumíveis</span>
+                                            </div>
+                                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                                                <input type="text" id="sheetCustomItemName" placeholder="Ex: Poção Menor, Erva Verde" class="bg-neutral-950 border border-neutral-700 rounded px-2 py-1.5 text-white">
+                                                <select id="sheetCustomItemCategory" class="bg-neutral-950 border border-neutral-700 rounded px-2 py-1.5 text-gray-200">
+                                                    <option value="Consumíveis" selected>🧪 Consumíveis</option>
+                                                    <option value="Armas">⚔️ Armas</option>
+                                                    <option value="Armaduras">🛡️ Armaduras</option>
+                                                    <option value="Escudos">🛡️ Escudos</option>
+                                                    <option value="Aventura">🎒 Aventura</option>
+                                                </select>
+                                                <select id="sheetCustomItemSize" class="sm:col-span-2 bg-neutral-950 border border-amber-500/50 rounded px-2 py-1.5 text-amber-300 font-mono text-xs font-bold">
+                                                    <option value="1x1" selected>⭐ 1×1 (Slot Único · Consumível / Pequeno)</option>
+                                                    <option value="1x2">1×2 (Adaga / Tocha / Pergaminho)</option>
+                                                    <option value="1x3">1×3 (Espada Curta / Bastão)</option>
+                                                    <option value="1x4">1×4 (Espada Longa / Montante)</option>
+                                                    <option value="2x2">2×2 (Broquel / Escudo Pequeno)</option>
+                                                    <option value="2x3">2×3 (Machado / Escudo Médio)</option>
+                                                    <option value="2x4">2×4 (Arco Longo / Besta)</option>
+                                                    <option value="3x3">3×3 (Cota de Malha)</option>
+                                                    <option value="3x4">3×4 (Armadura de Placas)</option>
+                                                    <option value="custom">📐 Personalizado (L × A)...</option>
+                                                </select>
+                                                <div id="sheetCustomSizeInputs" class="sm:col-span-2 flex items-center gap-2 hidden">
+                                                    <label class="text-[11px] text-gray-300">Largura:
+                                                        <input type="number" id="sheetCustomItemW" min="1" max="6" value="1" class="bg-neutral-950 border border-neutral-700 rounded px-2 py-1 w-14 text-center text-amber-300 ml-1">
+                                                    </label>
+                                                    <label class="text-[11px] text-gray-300">Altura:
+                                                        <input type="number" id="sheetCustomItemH" min="1" max="6" value="1" class="bg-neutral-950 border border-neutral-700 rounded px-2 py-1 w-14 text-center text-amber-300 ml-1">
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <button type="button" id="btnSheetCreateBriefcaseItem" class="w-full py-1.5 px-3 bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold rounded border border-emerald-400/50 transition cursor-pointer">
+                                                + Criar e Guardar na Maleta
+                                            </button>
+                                        </div>
+
+                                        <!-- Paleta Rápida de Itens -->
+                                        <div class="bg-neutral-900/90 border border-neutral-700/80 rounded-lg p-3 space-y-2">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <span class="text-xs font-bold font-cinzel text-cyan-300">Paleta do Catálogo</span>
+                                                <span class="text-[10px] text-gray-400">Clique ou arraste para a grade</span>
+                                            </div>
+                                            <input type="text" id="sheetBriefcaseSearch" placeholder="Filtrar itens do catálogo..." class="w-full bg-neutral-950 border border-neutral-700 rounded px-2 py-1 text-xs text-white">
+                                            <div id="sheetBriefcasePalette" class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto pr-1"></div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
@@ -1444,9 +1637,9 @@
                             <div class="flex items-center gap-2 flex-wrap">
                                 <span id="liveWeightDisplay" class="text-xs text-gray-400 font-mono">Carga: 0 / 20 kg</span>
                                 <span id="liveEncumbranceBadge" class="text-[11px] px-2 py-0.5 rounded font-bold bg-neutral-800 text-gray-300">Carga Normal</span>
-                                <a href="inventario_grid.html" target="_blank" class="text-xs bg-amber-600/40 hover:bg-amber-600/60 text-amber-200 px-2.5 py-1 rounded border border-amber-400/60 flex items-center gap-1.5 transition font-semibold shadow-sm" title="Abrir Maleta Tática estilo Resident Evil conectada a esta ficha">
+                                <button type="button" onclick="document.getElementById('liveBriefcaseSection')?.scrollIntoView({ behavior: 'smooth', block: 'center' })" class="text-xs bg-amber-600/40 hover:bg-amber-600/60 text-amber-200 px-2.5 py-1 rounded border border-amber-400/60 flex items-center gap-1.5 transition font-semibold shadow-sm cursor-pointer" title="Ir para a Maleta Tática sincronizada desta ficha">
                                     <i class="fa-solid fa-briefcase text-amber-300 text-xs"></i> Maleta Tática (Grid)
-                                </a>
+                                </button>
                                 <a href="items.html" target="_blank" class="text-xs bg-neutral-800/80 hover:bg-neutral-700 text-gray-300 px-2.5 py-1 rounded border border-neutral-600 flex items-center gap-1.5 transition">
                                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> Gerenciador de Itens
                                 </a>
@@ -1475,6 +1668,25 @@
                             </div>
                             <div id="liveBackpackGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">
                                 <!-- Itens na mochila gerados dinamicamente -->
+                            </div>
+                        </div>
+
+                        <!-- Maleta Tática Sincronizada (Modo Live) -->
+                        <div id="liveBriefcaseSection" class="mt-4 pt-3 border-t border-neutral-700/80 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="text-xs text-amber-400 font-semibold uppercase flex items-center gap-1.5">
+                                    <i class="fa-solid fa-briefcase"></i> Maleta Tática em Sessão
+                                </div>
+                                <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                                    <span id="liveBriefcaseStats" class="text-[11px] font-mono px-2 py-0.5 rounded bg-neutral-950 border border-cyan-500/40 text-cyan-300">Maleta 8×6</span>
+                                    <button type="button" id="btnLiveBriefcaseRotate" class="px-2 py-0.5 rounded border border-amber-500/50 text-amber-300 hover:bg-amber-900/40 transition cursor-pointer">Girar (R)</button>
+                                    <button type="button" id="btnLiveBriefcaseRemove" class="px-2 py-0.5 rounded border border-red-500/50 text-red-300 hover:bg-red-900/40 transition cursor-pointer">Descartar</button>
+                                    <a href="inventario_grid.html" target="_blank" class="px-2 py-0.5 rounded border border-neutral-600 text-gray-300 hover:bg-neutral-800 transition">Tela Cheia</a>
+                                </div>
+                            </div>
+                            <div id="liveBriefcaseMsg" class="text-[11px] text-amber-300 min-h-[1rem]"></div>
+                            <div class="overflow-x-auto pb-1">
+                                <div id="live-case-grid" class="briefcase-grid"></div>
                             </div>
                         </div>
                     </div>
@@ -1624,6 +1836,7 @@
         // --- VARIÁVEIS GLOBAIS DE ESTADO ---
         let currentUserId = null;
         let currentSheetId = null;
+        window.getCurrentSheetId = () => currentSheetId;
         let unsubscribeFromSheets = null;
         let isAppInitialized = false;
 
@@ -2237,6 +2450,9 @@
                 // Salva sempre no LocalStorage primeiro (Garantia Offline)
                 saveSheetToLocalStorage(sheetIdToSave, sheetData);
                 currentSheetId = sheetIdToSave;
+                if (typeof window.syncEmbeddedBriefcase === 'function') {
+                    window.syncEmbeddedBriefcase(false);
+                }
 
                 if (!currentUserId) {
                     showModalMessage('Salvo no Navegador', 'Sua ficha foi salva na memória local do navegador. Para sincronizar na nuvem do Firebase, faça login.');
@@ -2338,8 +2554,11 @@
                         const docSnap = await getDoc(sheetDocRef);
                         if (docSnap.exists()) {
                             const data = docSnap.data();
-                            loadFormFromJson(data.sheetData);
                             currentSheetId = sheetId;
+                            loadFormFromJson(data.sheetData);
+                            if (typeof window.syncEmbeddedBriefcase === 'function') {
+                                window.syncEmbeddedBriefcase(true);
+                            }
                             showModalMessage('Sucesso', `Ficha "${data.name || ''}" carregada da nuvem.`);
                             return;
                         }
@@ -2352,8 +2571,11 @@
                 try {
                     const localSheets = JSON.parse(localStorage.getItem('kuar_tor_saved_sheets') || '{}');
                     if (localSheets[sheetId]) {
-                        loadFormFromJson(localSheets[sheetId].sheetData);
                         currentSheetId = sheetId;
+                        loadFormFromJson(localSheets[sheetId].sheetData);
+                        if (typeof window.syncEmbeddedBriefcase === 'function') {
+                            window.syncEmbeddedBriefcase(true);
+                        }
                         showModalMessage('Sucesso', `Ficha "${localSheets[sheetId].name || ''}" carregada do armazenamento local.`);
                         return;
                     }
@@ -2532,6 +2754,9 @@
                 updateAllStats();
                 if (typeof renderEditModeInventory === 'function') {
                     renderEditModeInventory();
+                }
+                if (typeof window.syncEmbeddedBriefcase === 'function') {
+                    window.syncEmbeddedBriefcase(true);
                 }
                 generatedSheetDiv.classList.add('hidden');
             });
@@ -3354,6 +3579,10 @@
                         }
                     });
                 });
+
+                if (typeof window.renderEmbeddedBriefcaseLive === 'function') {
+                    window.renderEmbeddedBriefcaseLive();
+                }
             }
 
             function syncAndRefreshLiveState(sheetData) {
@@ -3545,6 +3774,10 @@
                         syncInventoryToSheetAndDom();
                     });
                 });
+
+                if (typeof window.syncEmbeddedBriefcase === 'function') {
+                    window.syncEmbeddedBriefcase(false);
+                }
             }
 
             function syncInventoryToSheetAndDom() {
@@ -3626,6 +3859,10 @@
                         }
                     }
                     syncInventoryToSheetAndDom();
+                }
+
+                if (typeof window.addItemToEmbeddedBriefcase === 'function') {
+                    window.addItemToEmbeddedBriefcase(Object.assign({ id: `sheet_custom_${Date.now()}` }, newItem));
                 }
 
                 // Reset form
@@ -3856,6 +4093,9 @@
             // Inicia o carregamento das fichas locais/remotas e atualiza estatísticas
             loadSavedSheetsFromFirestore();
             updateAllStats();
+            if (typeof window.initEmbeddedBriefcaseUI === 'function') {
+                window.initEmbeddedBriefcaseUI();
+            }
         }
 
         // ==========================================
@@ -3931,6 +4171,9 @@
                 }
 
                 if (typeof AudioSfxEngine !== 'undefined') AudioSfxEngine.playConditionToggle();
+                if (typeof window.addItemToEmbeddedBriefcase === 'function') {
+                    window.addItemToEmbeddedBriefcase(item);
+                }
                 if (typeof window.renderEditModeInventory === 'function') {
                     window.renderEditModeInventory();
                 }
@@ -3938,6 +4181,407 @@
                 showModalMessage('Equipamento Adicionado', `<div class="text-sm text-amber-300"><strong>${item.name}</strong> foi adicionado ao equipamento do personagem!</div>`);
             }
         };
+
+        // ==========================================
+        // Maleta Tática Embutida (Grade +2d6)
+        // ==========================================
+        (function initEmbeddedBriefcaseModule() {
+            let briefcaseCtrl = null;
+            let briefcaseDrag = null;
+            let lastSyncedCharId = '';
+
+            function getBriefcaseCategoryClass(item) {
+                const valid = ['Armas', 'Armaduras', 'Escudos', 'Consumíveis', 'Aventura'];
+                return 'briefcase-cat-' + (item && valid.includes(item.category) ? item.category : 'default');
+            }
+
+            function setBriefcaseMsg(text) {
+                ['sheetBriefcaseMsg', 'liveBriefcaseMsg'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.textContent = text || '';
+                });
+            }
+
+            function readAttrValue(el, fallback) {
+                const parsed = parseInt(el?.value, 10);
+                return Number.isNaN(parsed) ? fallback : parsed;
+            }
+
+            function resolveActiveSheetId() {
+                return (typeof window.getCurrentSheetId === 'function' ? window.getCurrentSheetId() : '') || '';
+            }
+
+            function getController() {
+                if (!briefcaseCtrl && typeof GridInventoryEngine !== 'undefined' && typeof EmbeddedBriefcaseController !== 'undefined') {
+                    const forEl = document.getElementById('for');
+                    const conEl = document.getElementById('con');
+                    const activeId = resolveActiveSheetId();
+                    lastSyncedCharId = activeId;
+                    briefcaseCtrl = new EmbeddedBriefcaseController({
+                        gridEngine: GridInventoryEngine,
+                        catalogEngine: typeof ItemCatalogEngine !== 'undefined' ? ItemCatalogEngine : null,
+                        sfx: typeof AudioSfxEngine !== 'undefined' ? AudioSfxEngine : null,
+                        characterId: activeId,
+                        forVal: readAttrValue(forEl, 2),
+                        conVal: readAttrValue(conEl, 2)
+                    });
+                }
+                return briefcaseCtrl;
+            }
+
+            function clearCellHints(gridEl) {
+                if (!gridEl) return;
+                gridEl.querySelectorAll('.briefcase-cell').forEach(cell => {
+                    cell.classList.remove('ok', 'bad');
+                });
+            }
+
+            function highlightDropArea(gridEl, x, y) {
+                clearCellHints(gridEl);
+                const ctrl = getController();
+                if (!ctrl || !briefcaseDrag) return;
+                const item = ctrl.resolveItem(briefcaseDrag.itemId);
+                if (!item) return;
+
+                const inv = ctrl.getInventory();
+                const previewInv = briefcaseDrag.uid
+                    ? Object.assign({}, inv, { items: inv.items.filter(e => e.uid !== briefcaseDrag.uid) })
+                    : inv;
+                const size = GridInventoryEngine.getEffectiveSize(item, briefcaseDrag.rotated);
+                const ok = GridInventoryEngine.canPlace(
+                    previewInv,
+                    item,
+                    x,
+                    y,
+                    briefcaseDrag.rotated,
+                    id => ctrl.resolveItem(id)
+                );
+
+                for (let dy = 0; dy < size.h; dy++) {
+                    for (let dx = 0; dx < size.w; dx++) {
+                        const cell = gridEl.querySelector(`.briefcase-cell[data-x="${x + dx}"][data-y="${y + dy}"]`);
+                        if (cell) cell.classList.add(ok ? 'ok' : 'bad');
+                    }
+                }
+            }
+
+            function renderBriefcaseGrid(gridEl, statsEl) {
+                const ctrl = getController();
+                if (!ctrl || !gridEl) return;
+
+                const inv = ctrl.getInventory();
+                const selectedUid = ctrl.getSelectedUid();
+                const cellPx = parseInt(getComputedStyle(gridEl).getPropertyValue('--briefcase-cell'), 10) || 42;
+                const gapPx = 2;
+                const padPx = 6;
+
+                gridEl.style.gridTemplateColumns = `repeat(${inv.cols}, var(--briefcase-cell))`;
+                gridEl.replaceChildren();
+
+                for (let y = 0; y < inv.rows; y++) {
+                    for (let x = 0; x < inv.cols; x++) {
+                        const cell = document.createElement('div');
+                        cell.className = 'briefcase-cell';
+                        cell.dataset.x = String(x);
+                        cell.dataset.y = String(y);
+
+                        cell.addEventListener('dragover', (ev) => {
+                            ev.preventDefault();
+                            highlightDropArea(gridEl, x, y);
+                        });
+                        cell.addEventListener('dragleave', () => clearCellHints(gridEl));
+                        cell.addEventListener('drop', (ev) => {
+                            ev.preventDefault();
+                            clearCellHints(gridEl);
+                            if (!briefcaseDrag) return;
+                            try {
+                                if (briefcaseDrag.kind === 'new') {
+                                    ctrl.placeNewItem(briefcaseDrag.itemId, x, y, Boolean(briefcaseDrag.rotated));
+                                    setBriefcaseMsg('Item guardado na grade.');
+                                } else {
+                                    ctrl.moveItem(briefcaseDrag.uid, x, y, Boolean(briefcaseDrag.rotated));
+                                    setBriefcaseMsg('Item movido.');
+                                }
+                                renderAllBriefcaseViews();
+                            } catch (err) {
+                                setBriefcaseMsg(err.message || 'Sem espaço nessa posição.');
+                            }
+                            briefcaseDrag = null;
+                        });
+                        cell.addEventListener('click', () => {
+                            if (ctrl.getSelectedUid()) {
+                                ctrl.selectItem(null);
+                                renderAllBriefcaseViews();
+                            }
+                        });
+
+                        gridEl.appendChild(cell);
+                    }
+                }
+
+                inv.items.forEach(entry => {
+                    const item = ctrl.resolveItem(entry.itemId);
+                    if (!item) return;
+                    const size = GridInventoryEngine.getEffectiveSize(item, entry.rotated);
+
+                    const el = document.createElement('div');
+                    el.className = `briefcase-placed ${getBriefcaseCategoryClass(item)}${entry.uid === selectedUid ? ' selected' : ''}`;
+                    el.style.left = `${padPx + entry.x * (cellPx + gapPx)}px`;
+                    el.style.top = `${padPx + entry.y * (cellPx + gapPx)}px`;
+                    el.style.width = `${size.w * cellPx + (size.w - 1) * gapPx}px`;
+                    el.style.height = `${size.h * cellPx + (size.h - 1) * gapPx}px`;
+                    el.draggable = true;
+                    el.title = `${item.name} (${size.w}×${size.h})`;
+
+                    const titleStrong = document.createElement('strong');
+                    titleStrong.textContent = item.name;
+                    const dimsSpan = document.createElement('span');
+                    dimsSpan.textContent = `${size.w}×${size.h}`;
+                    el.appendChild(titleStrong);
+                    el.appendChild(dimsSpan);
+
+                    el.addEventListener('click', (ev) => {
+                        ev.stopPropagation();
+                        ctrl.selectItem(entry.uid);
+                        renderAllBriefcaseViews();
+                    });
+                    el.addEventListener('dragstart', (ev) => {
+                        briefcaseDrag = {
+                            kind: 'move',
+                            uid: entry.uid,
+                            itemId: entry.itemId,
+                            rotated: Boolean(entry.rotated)
+                        };
+                        if (ev.dataTransfer) {
+                            ev.dataTransfer.setData('text/plain', entry.uid);
+                        }
+                    });
+                    el.addEventListener('dragover', (ev) => ev.preventDefault());
+
+                    gridEl.appendChild(el);
+                });
+
+                if (statsEl) {
+                    const st = ctrl.getStats();
+                    statsEl.textContent = `Maleta ${st.cols}×${st.rows} · Espaços: ${st.usedCells}/${st.totalCells} · Livres: ${st.freeCells}`;
+                }
+            }
+
+            function renderBriefcasePalette() {
+                const ctrl = getController();
+                const paletteEl = document.getElementById('sheetBriefcasePalette');
+                if (!ctrl || !paletteEl) return;
+
+                const searchTerm = document.getElementById('sheetBriefcaseSearch')?.value || '';
+                const items = ctrl.getAllDisplayItems(searchTerm);
+                paletteEl.replaceChildren();
+
+                items.forEach(item => {
+                    const fp = GridInventoryEngine.getFootprint(item);
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.draggable = true;
+                    btn.className = 'px-2 py-1 rounded text-[11px] bg-neutral-800 hover:bg-neutral-700 border border-neutral-600 text-gray-200 flex items-center gap-1.5 cursor-grab transition';
+                    btn.title = `${item.name} (${fp.w}×${fp.h}) — Clique para guardar ou arraste para a grade`;
+
+                    const nameSpan = document.createElement('span');
+                    nameSpan.textContent = item.name;
+                    const sizeSpan = document.createElement('span');
+                    sizeSpan.className = 'font-mono text-[10px] text-amber-300';
+                    sizeSpan.textContent = `${fp.w}×${fp.h}`;
+
+                    btn.appendChild(nameSpan);
+                    btn.appendChild(sizeSpan);
+
+                    btn.addEventListener('dragstart', (ev) => {
+                        briefcaseDrag = { kind: 'new', itemId: item.id, rotated: false };
+                        if (ev.dataTransfer) ev.dataTransfer.setData('text/plain', item.id);
+                    });
+                    btn.addEventListener('click', () => {
+                        const res = ctrl.autoPlaceItem(item.id);
+                        setBriefcaseMsg(res.message);
+                        renderAllBriefcaseViews();
+                    });
+
+                    paletteEl.appendChild(btn);
+                });
+            }
+
+            function renderAllBriefcaseViews() {
+                renderBriefcaseGrid(
+                    document.getElementById('sheet-case-grid'),
+                    document.getElementById('sheetBriefcaseStats')
+                );
+                renderBriefcaseGrid(
+                    document.getElementById('live-case-grid'),
+                    document.getElementById('liveBriefcaseStats')
+                );
+                renderBriefcasePalette();
+            }
+
+            window.renderEmbeddedBriefcaseLive = function () {
+                renderBriefcaseGrid(
+                    document.getElementById('live-case-grid'),
+                    document.getElementById('liveBriefcaseStats')
+                );
+            };
+
+            window.syncEmbeddedBriefcase = function (forceReloadChar = false) {
+                const ctrl = getController();
+                if (!ctrl) return;
+                const forEl = document.getElementById('for');
+                const conEl = document.getElementById('con');
+                const forVal = readAttrValue(forEl, 2);
+                const conVal = readAttrValue(conEl, 2);
+                const activeId = resolveActiveSheetId();
+
+                if (forceReloadChar || activeId !== lastSyncedCharId) {
+                    lastSyncedCharId = activeId;
+                    ctrl.switchCharacter(activeId, forVal, conVal);
+                } else {
+                    ctrl.syncDimensions(forVal, conVal);
+                }
+
+                renderAllBriefcaseViews();
+            };
+
+            window.addItemToEmbeddedBriefcase = function (item) {
+                const ctrl = getController();
+                if (!ctrl || !item) return;
+                const res = ctrl.autoPlaceItem(item);
+                setBriefcaseMsg(res.message);
+                renderAllBriefcaseViews();
+            };
+
+            window.initEmbeddedBriefcaseUI = function () {
+                const ctrl = getController();
+                if (!ctrl) return;
+
+                const sizeSelect = document.getElementById('sheetCustomItemSize');
+                const customDims = document.getElementById('sheetCustomSizeInputs');
+                if (sizeSelect && customDims && !sizeSelect.dataset.bound) {
+                    sizeSelect.dataset.bound = 'true';
+                    sizeSelect.addEventListener('change', () => {
+                        customDims.classList.toggle('hidden', sizeSelect.value !== 'custom');
+                    });
+                }
+
+                const searchInput = document.getElementById('sheetBriefcaseSearch');
+                if (searchInput && !searchInput.dataset.bound) {
+                    searchInput.dataset.bound = 'true';
+                    searchInput.addEventListener('input', renderBriefcasePalette);
+                }
+
+                const createBtn = document.getElementById('btnSheetCreateBriefcaseItem');
+                if (createBtn && !createBtn.dataset.bound) {
+                    createBtn.dataset.bound = 'true';
+                    createBtn.addEventListener('click', () => {
+                        const nameInput = document.getElementById('sheetCustomItemName');
+                        const name = nameInput?.value?.trim();
+                        if (!name) {
+                            setBriefcaseMsg('Informe o nome do item.');
+                            return;
+                        }
+                        const category = document.getElementById('sheetCustomItemCategory')?.value || 'Consumíveis';
+                        const sizeVal = sizeSelect?.value || '1x1';
+                        let w = 1;
+                        let h = 1;
+                        if (sizeVal === 'custom') {
+                            w = parseInt(document.getElementById('sheetCustomItemW')?.value, 10) || 1;
+                            h = parseInt(document.getElementById('sheetCustomItemH')?.value, 10) || 1;
+                        } else if (sizeVal.includes('x')) {
+                            const parts = sizeVal.split('x');
+                            w = parseInt(parts[0], 10) || 1;
+                            h = parseInt(parts[1], 10) || 1;
+                        }
+
+                        try {
+                            const res = ctrl.createAndPlaceCustomItem({ name, category, w, h }, true);
+                            if (nameInput) nameInput.value = '';
+                            setBriefcaseMsg(res.message);
+                            renderAllBriefcaseViews();
+                        } catch (err) {
+                            setBriefcaseMsg(err.message || 'Erro ao criar item.');
+                        }
+                    });
+                }
+
+                const importBtn = document.getElementById('btnSheetBriefcaseImport');
+                if (importBtn && !importBtn.dataset.bound) {
+                    importBtn.dataset.bound = 'true';
+                    importBtn.addEventListener('click', () => {
+                        const eqEl = document.getElementById('equipment');
+                        const list = (window._currentInventory && Array.isArray(window._currentInventory) && window._currentInventory.length > 0)
+                            ? window._currentInventory
+                            : (typeof CharacterInventoryBridge !== 'undefined' && eqEl
+                                ? CharacterInventoryBridge.parseEquipmentTextToInventory(eqEl.value || '')
+                                : []);
+                        const res = ctrl.importFromSheetInventory(list);
+                        setBriefcaseMsg(`Importados: ${res.importedCount} · Ignorados/Sem espaço: ${res.skippedCount}`);
+                        renderAllBriefcaseViews();
+                    });
+                }
+
+                ['btnSheetBriefcaseRotate', 'btnLiveBriefcaseRotate'].forEach(btnId => {
+                    const btn = document.getElementById(btnId);
+                    if (btn && !btn.dataset.bound) {
+                        btn.dataset.bound = 'true';
+                        btn.addEventListener('click', () => {
+                            const res = ctrl.rotateSelected();
+                            setBriefcaseMsg(res.message);
+                            renderAllBriefcaseViews();
+                        });
+                    }
+                });
+
+                ['btnSheetBriefcaseRemove', 'btnLiveBriefcaseRemove'].forEach(btnId => {
+                    const btn = document.getElementById(btnId);
+                    if (btn && !btn.dataset.bound) {
+                        btn.dataset.bound = 'true';
+                        btn.addEventListener('click', () => {
+                            const res = ctrl.removeSelected();
+                            setBriefcaseMsg(res.message);
+                            renderAllBriefcaseViews();
+                        });
+                    }
+                });
+
+                const clearBtn = document.getElementById('btnSheetBriefcaseClear');
+                if (clearBtn && !clearBtn.dataset.bound) {
+                    clearBtn.dataset.bound = 'true';
+                    clearBtn.addEventListener('click', () => {
+                        ctrl.clearAll();
+                        setBriefcaseMsg('Maleta esvaziada.');
+                        renderAllBriefcaseViews();
+                    });
+                }
+
+                if (!document.body.dataset.briefcaseKeyBound) {
+                    document.body.dataset.briefcaseKeyBound = 'true';
+                    document.addEventListener('keydown', (ev) => {
+                        const tag = ev.target && ev.target.tagName;
+                        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+                        if (document.querySelector('.modal:not(.hidden)')) return;
+
+                        if (ev.key === 'r' || ev.key === 'R') {
+                            if (ctrl.getSelectedUid()) {
+                                const res = ctrl.rotateSelected();
+                                setBriefcaseMsg(res.message);
+                                renderAllBriefcaseViews();
+                            }
+                        } else if (ev.key === 'Delete') {
+                            if (ctrl.getSelectedUid()) {
+                                const res = ctrl.removeSelected();
+                                setBriefcaseMsg(res.message);
+                                renderAllBriefcaseViews();
+                            }
+                        }
+                    });
+                }
+
+                window.syncEmbeddedBriefcase(true);
+            };
+        })();
 
         // Fechamento de modais ao clicar no backdrop ou pressionar ESC
         document.querySelectorAll('.modal').forEach(modal => {
