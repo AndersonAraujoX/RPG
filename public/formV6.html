@@ -4470,9 +4470,24 @@
                 if (searchInput && !searchInput.dataset.bound) {
                     searchInput.dataset.bound = 'true';
                     searchInput.addEventListener('input', renderBriefcasePalette);
+                    searchInput.addEventListener('keydown', (ev) => {
+                        if (ev.key === 'Enter') {
+                            ev.preventDefault();
+                        }
+                    });
                 }
 
                 const createBtn = document.getElementById('btnSheetCreateBriefcaseItem');
+                const nameInputEl = document.getElementById('sheetCustomItemName');
+                if (nameInputEl && !nameInputEl.dataset.bound) {
+                    nameInputEl.dataset.bound = 'true';
+                    nameInputEl.addEventListener('keydown', (ev) => {
+                        if (ev.key === 'Enter') {
+                            ev.preventDefault();
+                            createBtn?.click();
+                        }
+                    });
+                }
                 if (createBtn && !createBtn.dataset.bound) {
                     createBtn.dataset.bound = 'true';
                     createBtn.addEventListener('click', () => {
@@ -4581,6 +4596,8 @@
 
                 window.syncEmbeddedBriefcase(true);
             };
+
+            window.initEmbeddedBriefcaseUI();
         })();
 
         // Fechamento de modais ao clicar no backdrop ou pressionar ESC

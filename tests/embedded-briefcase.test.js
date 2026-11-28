@@ -298,4 +298,27 @@ QUnit.module('EmbeddedBriefcaseController — Maleta Tática na Ficha (AAA)', fu
         assert.notOk(/\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML|document\.write/i.test(ctrlSource),
             'embedded-briefcase-controller.js não deve usar APIs DOM inseguras');
     });
+
+    QUnit.test('9. Regressão: formV6.html invoca initEmbeddedBriefcaseUI após definição e protege Enter nos inputs (AAA)', function (assert) {
+        // Arrange
+        const formHtml = fs.readFileSync(FORM_V6_PATH, 'utf-8');
+        const moduleStartIdx = formHtml.indexOf('function initEmbeddedBriefcaseModule()');
+        const moduleSection = moduleStartIdx >= 0 ? formHtml.slice(moduleStartIdx) : '';
+
+        // Act
+        const hasInitCall = /window\.initEmbeddedBriefcaseUI\s*=\s*function[\s\S]*?window\.initEmbeddedBriefcaseUI\(\)\s*;/.test(moduleSection);
+        const hasActionBindings = [
+            'btnSheetCreateBriefcaseItem',
+            'btnSheetBriefcaseRotate',
+            'btnSheetBriefcaseRemove',
+            'btnSheetBriefcaseClear',
+            'btnSheetBriefcaseImport'
+        ].every(id => moduleSection.includes(id));
+        const hasEnterProtection = /sheetCustomItemName[\s\S]*?keydown[\s\S]*?Enter[\s\S]*?preventDefault\(\)/.test(moduleSection);
+
+        // Assert
+        assert.ok(hasInitCall, 'Módulo da maleta deve invocar window.initEmbeddedBriefcaseUI() após defini-la');
+        assert.ok(hasActionBindings, 'Todos os botões de ação da maleta devem ter listeners registrados');
+        assert.ok(hasEnterProtection, '#sheetCustomItemName deve interceptar Enter com preventDefault()');
+    });
 });
