@@ -1,8 +1,10 @@
 /**
  * @file src/ui/embedded-briefcase-controller.js
  * @description Controlador desacoplado e testável para a Maleta Tática embutida
- * no Gerador de Ficha (formV6.html). Gerencia estado, persistência por personagem,
- * redimensionamento por FOR/CON, itens customizados 1x1 e importação da ficha.
+ * no Gerador de Ficha (formV6.html). Gerencia estado da grade, slots corporais
+ * equipáveis (armas, armaduras, escudos e acessórios) com vínculo bidirecional
+ * com a maleta, persistência por personagem, redimensionamento por FOR/CON
+ * e criação de itens customizados.
  * @module EmbeddedBriefcaseController
  */
 
@@ -18,8 +20,9 @@
     'use strict';
 
     const CUSTOM_ITEMS_STORAGE_KEY = 'kuartor_grid_custom_items';
+    const EQUIPPED_SLOTS = Object.freeze(['mainHand', 'offHand', 'armor', 'accessory1', 'accessory2']);
 
-    function normalizeSearch(str) {
+    function normalizeText(str) {
         return String(str || '')
             .normalize('NFD')
             .replace(/[\u0300-\u036f]/g, '')
@@ -31,6 +34,69 @@
         const parsed = parseInt(val, 10);
         if (Number.isNaN(parsed)) return fallback;
         return Math.max(0, Math.min(4, parsed));
+    }
+
+    function createEmptyEquippedMap() {
+        return {
+            mainHand: null,
+            offHand: null,
+            armor: null,
+            accessory1: null,
+            accessory2: null
+        };
+    }
+
+    /**
+     * Determina se um item pode ser equipado nos slots corporais do personagem.
+     * Apenas armas, armaduras, escudos e acessórios são equipáveis.
+     * @param {Object} item
+     * @returns {boolean}
+     */
+    function isItemEquippable(item) {
+        if (!item || typeof item !== 'object') return false;
+        const cat = normalizeText(`${item.category || ''} ${item.type || ''}`);
+        const name = normalizeText(item.name || '');
+
+        if (cat.includes('consum') || /pocao|elixir|erva|antidoto|racao|flecha|municao/.test(name)) {
+            return false;
+        }
+        if (EQUIPPED_SLOTS.includes(item.slot)) {
+            return true;
+        }
+        if (/arma|armadura|escudo|acessorio/.test(cat)) {
+            return true;
+        }
+        if (item.damage || (parseInt(item.armorReduction || item.armorValue, 10) || 0) > 0 || (parseInt(item.defenseBonus, 10) || 0) > 0) {
+            return true;
+        }
+        return /anel|amuleto|capa|reliquia|colar|bracelete|pingente|talisma|coroa|broche/.test(name);
+    }
+
+    /**
+     * Resolve o slot corporal adequado para um item equipável.
+     * @param {Object} item
+     * @param {Object} equippedSlots
+     * @returns {string}
+     */
+    function resolveSlotForItem(item, equippedSlots = {}) {
+        if (item && EQUIPPED_SLOTS.includes(item.slot)) {
+            return item.slot;
+        }
+        const cat = normalizeText(`${item?.category || ''} ${item?.type || ''}`);
+        const name = normalizeText(item?.name || '');
+
+        if (cat.includes('escudo') || name.includes('escudo') || name.includes('broquel')) {
+            return 'offHand';
+        }
+        if (cat.includes('armadura') || (parseInt(item?.armorReduction || item?.armorValue, 10) || 0) > 0) {
+            return 'armor';
+        }
+        if (cat.includes('acessorio') || /anel|amuleto|capa|reliquia|colar|bracelete|pingente|talisma|coroa|broche/.test(name)) {
+            if (!equippedSlots.accessory1) return 'accessory1';
+            if (!equippedSlots.accessory2) return 'accessory2';
+            return 'accessory1';
+        }
+        return 'mainHand';
     }
 
     class EmbeddedBriefcaseController {
@@ -63,6 +129,7 @@
 
             this.customItems = this._loadCustomItems();
             this.inv = this._loadInventory();
+            this.equipped = this._loadEquipped();
         }
 
         _loadCustomItems() {
@@ -93,6 +160,11 @@
 
         _currentStorageKey() {
             return this.gridEngine.getStorageKeyForCharacter(this.characterId);
+        }
+
+        _currentEquippedKey() {
+            const cleanId = String(this.characterId || '').trim();
+            return cleanId ? `kuartor_grid_equipped_${cleanId}` : 'kuartor_grid_equipped';
         }
 
         _loadInventory() {
@@ -130,6 +202,42 @@
             }
         }
 
+        _loadEquipped() {
+            const base = createEmptyEquippedMap();
+            if (!this.storage || typeof this.storage.getItem !== 'function') {
+                return base;
+            }
+            try {
+                const rawStr = this.storage.getItem(this._currentEquippedKey());
+                if (!rawStr) return base;
+                const parsed = JSON.parse(rawStr);
+                if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+                    return base;
+                }
+                EQUIPPED_SLOTS.forEach(slot => {
+                    const entry = parsed[slot];
+                    if (entry && typeof entry === 'object' && entry.id && entry.name) {
+                        base[slot] = Object.assign({}, entry, { slot, isEquipped: true });
+                    }
+                });
+                return base;
+            } catch (_err) {
+                return base;
+            }
+        }
+
+        _saveEquipped() {
+            if (!this.storage || typeof this.storage.setItem !== 'function') {
+                return false;
+            }
+            try {
+                this.storage.setItem(this._currentEquippedKey(), JSON.stringify(this.equipped));
+                return true;
+            } catch (_err) {
+                return false;
+            }
+        }
+
         _playSfx(methodName) {
             if (!this.sfx || typeof this.sfx[methodName] !== 'function') return;
             try {
@@ -152,6 +260,33 @@
          */
         getInventory() {
             return this._cloneInventory();
+        }
+
+        /**
+         * Retorna uma cópia segura dos 5 slots corporais equipados.
+         */
+        getEquippedSlots() {
+            const copy = createEmptyEquippedMap();
+            EQUIPPED_SLOTS.forEach(slot => {
+                if (this.equipped[slot]) {
+                    copy[slot] = Object.assign({}, this.equipped[slot]);
+                }
+            });
+            return copy;
+        }
+
+        /**
+         * Retorna true se um item (ou o item atualmente selecionado) for equipável.
+         */
+        isItemEquippable(item) {
+            return isItemEquippable(item);
+        }
+
+        isSelectedEquippable() {
+            if (!this.selectedUid) return false;
+            const entry = this.inv.items.find(e => e.uid === this.selectedUid);
+            if (!entry) return false;
+            return isItemEquippable(this.resolveItem(entry.itemId));
         }
 
         /**
@@ -201,12 +336,12 @@
                 ? this.catalogEngine.getAllItems()
                 : [];
             const combined = this.customItems.concat(catalogItems);
-            const term = normalizeSearch(searchTerm);
+            const term = normalizeText(searchTerm);
             if (!term) return combined;
 
             return combined.filter(item => {
                 if (!item) return false;
-                const haystack = normalizeSearch(
+                const haystack = normalizeText(
                     `${item.name || ''} ${item.category || ''} ${item.type || ''} ${item.desc || item.description || ''}`
                 );
                 return haystack.includes(term);
@@ -214,7 +349,7 @@
         }
 
         /**
-         * Troca a maleta ativa para outro personagem/ficha.
+         * Troca a maleta e os slots equipados para outro personagem/ficha.
          */
         switchCharacter(characterId, forVal, conVal) {
             this.characterId = String(characterId || '').trim();
@@ -222,6 +357,7 @@
             if (conVal !== undefined) this.conVal = clampAttr(conVal, this.conVal);
             this.selectedUid = null;
             this.inv = this._loadInventory();
+            this.equipped = this._loadEquipped();
             return this._cloneInventory();
         }
 
@@ -294,7 +430,6 @@
 
             const resolver = id => (id === item.id ? item : this.resolveItem(id));
 
-            // Garante que itens ad-hoc não presentes no catálogo sejam persistidos na paleta customizada
             if (!this.resolveItem(item.id)) {
                 this.customItems.unshift(item);
                 this._saveCustomItems();
@@ -336,6 +471,165 @@
             this._saveInventory();
             this._playSfx('playConditionToggle');
             return this._cloneInventory();
+        }
+
+        /**
+         * Equipa o item selecionado da maleta no slot corporal correspondente,
+         * removendo-o da grade da maleta. Faz swap atômico caso o slot esteja ocupado.
+         */
+        equipSelected() {
+            if (!this.selectedUid) {
+                return {
+                    ok: false,
+                    message: 'Selecione uma arma, armadura, escudo ou acessório na maleta para equipar.',
+                    inv: this._cloneInventory(),
+                    equipped: this.getEquippedSlots()
+                };
+            }
+
+            const entry = this.inv.items.find(e => e.uid === this.selectedUid);
+            const item = entry ? this.resolveItem(entry.itemId) : null;
+            if (!entry || !item) {
+                return {
+                    ok: false,
+                    message: 'Item selecionado não encontrado na maleta.',
+                    inv: this._cloneInventory(),
+                    equipped: this.getEquippedSlots()
+                };
+            }
+
+            if (!isItemEquippable(item)) {
+                return {
+                    ok: false,
+                    message: `"${item.name}" não pode ser equipado (apenas armas, armaduras, escudos e acessórios).`,
+                    inv: this._cloneInventory(),
+                    equipped: this.getEquippedSlots()
+                };
+            }
+
+            const targetSlot = resolveSlotForItem(item, this.equipped);
+            let nextInv = this.gridEngine.removeItem(this.inv, entry.uid);
+            const previousItem = this.equipped[targetSlot] || null;
+
+            if (previousItem) {
+                const prevResolver = id => (id === previousItem.id ? previousItem : this.resolveItem(id));
+                if (!this.resolveItem(previousItem.id)) {
+                    this.customItems.unshift(Object.assign({}, previousItem, { isEquipped: false }));
+                    this._saveCustomItems();
+                }
+                try {
+                    nextInv = this.gridEngine.autoPlace(nextInv, previousItem, prevResolver);
+                } catch (_err) {
+                    return {
+                        ok: false,
+                        message: `Sem espaço na maleta para guardar "${previousItem.name}" ao substituir.`,
+                        inv: this._cloneInventory(),
+                        equipped: this.getEquippedSlots()
+                    };
+                }
+            }
+
+            this.inv = nextInv;
+            this.equipped[targetSlot] = Object.assign({}, item, {
+                slot: targetSlot,
+                isEquipped: true
+            });
+            this.selectedUid = null;
+            this._saveInventory();
+            this._saveEquipped();
+            this._playSfx('playConditionToggle');
+
+            return {
+                ok: true,
+                slot: targetSlot,
+                item: Object.assign({}, this.equipped[targetSlot]),
+                swappedItem: previousItem ? Object.assign({}, previousItem) : null,
+                message: previousItem
+                    ? `"${item.name}" equipado! "${previousItem.name}" voltou para a maleta.`
+                    : `"${item.name}" equipado no personagem!`,
+                inv: this._cloneInventory(),
+                equipped: this.getEquippedSlots()
+            };
+        }
+
+        /**
+         * Desequipa o item de um slot corporal e o devolve para a Maleta Tática.
+         */
+        unequipSlot(slotId) {
+            if (!EQUIPPED_SLOTS.includes(slotId) || !this.equipped[slotId]) {
+                return {
+                    ok: false,
+                    message: 'Nenhum item equipado neste slot.',
+                    inv: this._cloneInventory(),
+                    equipped: this.getEquippedSlots()
+                };
+            }
+
+            const item = Object.assign({}, this.equipped[slotId], { isEquipped: false });
+            if (!this.resolveItem(item.id)) {
+                this.customItems.unshift(item);
+                this._saveCustomItems();
+            }
+
+            const resolver = id => (id === item.id ? item : this.resolveItem(id));
+            try {
+                this.inv = this.gridEngine.autoPlace(this.inv, item, resolver);
+            } catch (_err) {
+                return {
+                    ok: false,
+                    message: 'Maleta cheia: libere espaço antes de desequipar este item.',
+                    inv: this._cloneInventory(),
+                    equipped: this.getEquippedSlots()
+                };
+            }
+
+            this.equipped[slotId] = null;
+            this._saveInventory();
+            this._saveEquipped();
+            this._playSfx('playConditionToggle');
+
+            return {
+                ok: true,
+                slot: slotId,
+                item,
+                message: `"${item.name}" devolvido para a maleta.`,
+                inv: this._cloneInventory(),
+                equipped: this.getEquippedSlots()
+            };
+        }
+
+        /**
+         * Exporta lista linear combinando slots equipados + itens na maleta
+         * para compatibilidade com fichas, ataques e texto de equipamentos.
+         */
+        toFlatInventoryList() {
+            const list = [];
+
+            EQUIPPED_SLOTS.forEach(slot => {
+                const eq = this.equipped[slot];
+                if (!eq) return;
+                list.push(Object.assign({}, eq, {
+                    slot,
+                    isEquipped: true,
+                    quantity: 1,
+                    armorValue: parseInt(eq.armorValue || eq.armorReduction, 10) || 0,
+                    defenseBonus: parseInt(eq.defenseBonus, 10) || 0
+                }));
+            });
+
+            this.inv.items.forEach(entry => {
+                const item = this.resolveItem(entry.itemId);
+                if (!item) return;
+                list.push(Object.assign({}, item, {
+                    slot: 'backpack',
+                    isEquipped: false,
+                    quantity: 1,
+                    armorValue: parseInt(item.armorValue || item.armorReduction, 10) || 0,
+                    defenseBonus: parseInt(item.defenseBonus, 10) || 0
+                }));
+            });
+
+            return list;
         }
 
         /**
@@ -426,7 +720,7 @@
         }
 
         /**
-         * Cria um item customizado (ex.: consumível 1x1) e opcionalmente guarda na maleta.
+         * Cria um item customizado (ex.: consumível 1x1 ou acessório) e opcionalmente guarda na maleta.
          */
         createAndPlaceCustomItem(data, placeInGrid = true) {
             const newItem = this.gridEngine.createCustomItem(data);
@@ -453,6 +747,10 @@
             };
         }
     }
+
+    EmbeddedBriefcaseController.EQUIPPED_SLOTS = EQUIPPED_SLOTS;
+    EmbeddedBriefcaseController.isItemEquippable = isItemEquippable;
+    EmbeddedBriefcaseController.resolveSlotForItem = resolveSlotForItem;
 
     return EmbeddedBriefcaseController;
 }));

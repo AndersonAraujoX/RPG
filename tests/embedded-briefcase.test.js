@@ -321,4 +321,142 @@ QUnit.module('EmbeddedBriefcaseController — Maleta Tática na Ficha (AAA)', fu
         assert.ok(hasActionBindings, 'Todos os botões de ação da maleta devem ter listeners registrados');
         assert.ok(hasEnterProtection, '#sheetCustomItemName deve interceptar Enter com preventDefault()');
     });
+
+    // =========================================================================
+    // VÍNCULO MALETA TÁTICA <-> SLOTS EQUIPÁVEIS DO PERSONAGEM
+    // =========================================================================
+
+    QUnit.test('10. Caminho Feliz: Equipar arma, escudo, armadura e acessórios remove da maleta e vincula aos slots (AAA)', function (assert) {
+        // Arrange
+        const storage = createMockStorage();
+        const ctrl = new EmbeddedBriefcaseController({
+            gridEngine: GridInventoryEngine,
+            catalogEngine: ItemCatalogEngine,
+            storage,
+            characterId: 'heroi_equip',
+            forVal: 3,
+            conVal: 3
+        });
+
+        ctrl.autoPlaceItem('espada_longa');
+        const eqSword = ctrl.equipSelected();
+        ctrl.autoPlaceItem('escudo_aco');
+        const eqShield = ctrl.equipSelected();
+        ctrl.autoPlaceItem('cota_malha');
+        const eqArmor = ctrl.equipSelected();
+
+        const anelRes = ctrl.createAndPlaceCustomItem({ name: 'Anel do Éter', category: 'Acessórios', w: 1, h: 1 }, true);
+        const eqAcc1 = ctrl.equipSelected();
+        const capaRes = ctrl.createAndPlaceCustomItem({ name: 'Capa Sombria', category: 'Acessórios', w: 1, h: 1 }, true);
+        const eqAcc2 = ctrl.equipSelected();
+
+        const slots = ctrl.getEquippedSlots();
+        const flatList = ctrl.toFlatInventoryList();
+
+        // Assert
+        assert.ok(eqSword.ok && eqSword.slot === 'mainHand', 'Arma deve ir para mainHand');
+        assert.ok(eqShield.ok && eqShield.slot === 'offHand', 'Escudo deve ir para offHand');
+        assert.ok(eqArmor.ok && eqArmor.slot === 'armor', 'Armadura deve ir para armor');
+        assert.ok(anelRes.placed && eqAcc1.ok && eqAcc1.slot === 'accessory1', '1º acessório vai para accessory1');
+        assert.ok(capaRes.placed && eqAcc2.ok && eqAcc2.slot === 'accessory2', '2º acessório vai para accessory2');
+        assert.strictEqual(ctrl.getInventory().items.length, 0, 'Todos os itens equipados devem sair da Maleta Tática');
+        assert.strictEqual(slots.mainHand.name, 'Espada Longa', 'mainHand preenchido');
+        assert.strictEqual(slots.offHand.name, 'Escudo de Aço Forjado', 'offHand preenchido');
+        assert.strictEqual(slots.armor.name, 'Cota de Malha de Ferro', 'armor preenchido');
+        assert.strictEqual(slots.accessory1.name, 'Anel do Éter', 'accessory1 preenchido');
+        assert.strictEqual(slots.accessory2.name, 'Capa Sombria', 'accessory2 preenchido');
+        assert.strictEqual(flatList.filter(i => i.isEquipped).length, 5, 'toFlatInventoryList deve listar os 5 equipados');
+
+        // Persistência ao recarregar
+        const reloaded = new EmbeddedBriefcaseController({
+            gridEngine: GridInventoryEngine,
+            catalogEngine: ItemCatalogEngine,
+            storage,
+            characterId: 'heroi_equip',
+            forVal: 3,
+            conVal: 3
+        });
+        assert.strictEqual(reloaded.getEquippedSlots().mainHand.name, 'Espada Longa', 'Equipados devem persistir por personagem');
+    });
+
+    QUnit.test('11. Caminho Feliz & Borda: Desequipar devolve para a maleta, swap automático e bloqueio de consumíveis (AAA)', function (assert) {
+        // Arrange
+        const storage = createMockStorage();
+        const ctrl = new EmbeddedBriefcaseController({
+            gridEngine: GridInventoryEngine,
+            catalogEngine: ItemCatalogEngine,
+            storage,
+            forVal: 2,
+            conVal: 2
+        });
+
+        // Act & Assert: tenta equipar consumível (proibido)
+        ctrl.autoPlaceItem('pocao_cura');
+        const potionFail = ctrl.equipSelected();
+        assert.strictEqual(potionFail.ok, false, 'Consumíveis não podem ser equipados nos slots corporais');
+        assert.strictEqual(ctrl.getInventory().items.length, 1, 'Poção deve permanecer na maleta');
+
+        // Act & Assert: equipa Espada Longa e depois faz swap por Machado de Batalha
+        ctrl.autoPlaceItem('espada_longa');
+        ctrl.equipSelected();
+        ctrl.autoPlaceItem('machado_batalha');
+        const swapRes = ctrl.equipSelected();
+        assert.ok(swapRes.ok && swapRes.swappedItem.name === 'Espada Longa', 'Troca de arma devolve a anterior para a maleta');
+        assert.strictEqual(ctrl.getEquippedSlots().mainHand.name, 'Machado de Batalha', 'Nova arma fica equipada');
+
+        // Act & Assert: desequipa mainHand de volta para a maleta
+        const unequipRes = ctrl.unequipSlot('mainHand');
+        assert.ok(unequipRes.ok && ctrl.getEquippedSlots().mainHand === null, 'Desequipar libera o slot corporal');
+        assert.strictEqual(ctrl.getInventory().items.length, 3, 'Poção + Espada Longa + Machado ficam na maleta');
+    });
+
+    QUnit.test('12. Casos de Borda & Integração HTML: Desequipar/Swap com maleta cheia e unificação no formV6.html (AAA)', function (assert) {
+        // Arrange: maleta mínima 6x4 (24 células)
+        const storage = createMockStorage();
+        const ctrl = new EmbeddedBriefcaseController({
+            gridEngine: GridInventoryEngine,
+            catalogEngine: ItemCatalogEngine,
+            storage,
+            forVal: 0,
+            conVal: 0
+        });
+        ctrl.autoPlaceItem('armadura_placas'); // 3x4
+        ctrl.equipSelected();
+        // Preenche 100% da maleta 6x4 com duas armaduras de placas (3x4 + 3x4 = 6x4)
+        ctrl.autoPlaceItem('armadura_placas');
+        ctrl.autoPlaceItem('armadura_placas');
+
+        // Act: tentar desequipar a armadura equipada com a maleta cheia
+        const unequipFull = ctrl.unequipSlot('armor');
+
+        // Assert
+        assert.strictEqual(unequipFull.ok, false, 'Desequipar com maleta cheia deve ser recusado com segurança');
+        assert.strictEqual(ctrl.getEquippedSlots().armor.name, 'Armadura Completa de Placas', 'Armadura permanece equipada sem perda');
+
+        // Assert: rollback atômico quando item anterior não cabe na maleta
+        const tightCtrl = new EmbeddedBriefcaseController({
+            gridEngine: GridInventoryEngine,
+            catalogEngine: ItemCatalogEngine,
+            storage: createMockStorage(),
+            forVal: 0,
+            conVal: 0
+        });
+        tightCtrl.autoPlaceItem('armadura_placas'); // 3x4
+        tightCtrl.equipSelected();
+        tightCtrl.autoPlaceItem('armadura_placas');
+        tightCtrl.autoPlaceItem('escudo_aco');
+        const daggerRes = tightCtrl.createAndPlaceCustomItem({ name: 'Anel Fino', category: 'Acessórios', w: 1, h: 1 }, true);
+        const tinyArmorRes = tightCtrl.createAndPlaceCustomItem({ name: 'Manto Leve', category: 'Armaduras', w: 1, h: 1 }, true);
+        const swapBlocked = tightCtrl.equipSelected();
+        assert.ok(daggerRes.placed && tinyArmorRes.placed, 'Itens 1x1 cabem nas últimas células');
+        assert.strictEqual(swapBlocked.ok, false, 'Swap deve cancelar atomicamente se o item anterior (3x4) não couber de volta');
+        assert.strictEqual(tightCtrl.getEquippedSlots().armor.name, 'Armadura Completa de Placas', 'Rollback manteve a armadura original equipada');
+
+        // Integração no formV6.html
+        const formHtml = fs.readFileSync(FORM_V6_PATH, 'utf-8');
+        assert.ok(formHtml.includes('id="btnSheetBriefcaseEquip"'), 'Botão Equipar no Modo Edição deve existir');
+        assert.ok(formHtml.includes('id="btnLiveBriefcaseEquip"'), 'Botão Equipar no Modo Live deve existir');
+        assert.ok(formHtml.includes('value="Acessórios"'), 'Categoria Acessórios deve existir no criador de itens');
+        assert.ok(formHtml.includes('id="editWeightContainer" class="hidden'), 'Barra de carga em kg antiga deve ficar oculta');
+    });
 });

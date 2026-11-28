@@ -370,6 +370,11 @@
             border-color: #fbbf24;
         }
 
+        .briefcase-cat-Acessórios {
+            background: rgba(126, 34, 206, 0.8);
+            border-color: #c084fc;
+        }
+
         .briefcase-cat-default {
             background: rgba(51, 65, 85, 0.85);
             border-color: #94a3b8;
@@ -1184,7 +1189,7 @@
                                     <h4 class="text-base font-cinzel font-bold text-amber-400 flex items-center gap-2">
                                         <i class="fa-solid fa-toolbox"></i> Inventário Tático do Herói
                                     </h4>
-                                    <p class="text-xs text-gray-400">Gerencie equipamentos corporais, capacidade de carga e mochila diretamente na ficha</p>
+                                    <p class="text-xs text-gray-400">Equipe armas, armaduras, escudos e acessórios no herói e gerencie a mochila na Maleta Tática</p>
                                 </div>
                                 <div class="flex flex-wrap items-center gap-2">
                                     <button type="button" id="openItemCatalogBtn" onclick="openItemCatalogModal()"
@@ -1192,7 +1197,7 @@
                                         <i class="fa-solid fa-book-bookmark"></i> Catálogo Oficial (+2d6)
                                     </button>
                                     <button type="button" id="openCustomItemFormBtn" onclick="toggleCustomItemForm()"
-                                        class="px-3 py-1.5 bg-cyan-600/20 border border-cyan-500/50 hover:bg-cyan-600/30 text-cyan-300 rounded text-xs font-cinzel flex items-center gap-1.5 transition cursor-pointer">
+                                        class="hidden px-3 py-1.5 bg-cyan-600/20 border border-cyan-500/50 hover:bg-cyan-600/30 text-cyan-300 rounded text-xs font-cinzel items-center gap-1.5 transition cursor-pointer">
                                         <i class="fa-solid fa-plus"></i> Novo Item
                                     </button>
                                     <a href="items.html" target="_blank"
@@ -1202,15 +1207,15 @@
                                     </a>
                                     <button type="button" id="scrollToBriefcaseBtn"
                                         onclick="document.getElementById('embeddedBriefcaseSection')?.scrollIntoView({ behavior: 'smooth', block: 'center' })"
-                                        class="px-3 py-1.5 bg-amber-600/20 border border-amber-500/50 hover:bg-amber-600/30 text-amber-300 rounded text-xs font-cinzel flex items-center gap-1.5 transition cursor-pointer"
+                                        class="hidden px-3 py-1.5 bg-amber-600/20 border border-amber-500/50 hover:bg-amber-600/30 text-amber-300 rounded text-xs font-cinzel items-center gap-1.5 transition cursor-pointer"
                                         title="Ir para a Maleta Tática em grade integrada abaixo">
                                         <i class="fa-solid fa-briefcase text-amber-400"></i> Maleta Tática
                                     </button>
                                 </div>
                             </div>
 
-                            <!-- Barra de Capacidade de Carga (+2d6 Daemon) -->
-                            <div class="bg-neutral-950/80 border border-neutral-800 rounded-lg p-3 space-y-1.5">
+                            <!-- Barra de Capacidade de Carga (Oculta: substituída pela Maleta Tática por grade) -->
+                            <div id="editWeightContainer" class="hidden bg-neutral-950/80 border border-neutral-800 rounded-lg p-3 space-y-1.5">
                                 <div class="flex justify-between items-center text-xs">
                                     <span class="text-gray-300 flex items-center gap-1.5">
                                         <i class="fa-solid fa-weight-hanging text-amber-400"></i>
@@ -1294,8 +1299,8 @@
                                 </div>
                             </div>
 
-                            <!-- Mochila & Itens Guardados -->
-                            <div>
+                            <!-- Mochila & Itens Guardados (Oculta: substituída pela Maleta Tática) -->
+                            <div class="hidden">
                                 <h5 class="text-xs font-bold font-cinzel text-cyan-300 uppercase tracking-wider mb-2 flex items-center gap-1.5">
                                     <i class="fa-solid fa-sack-dollar text-cyan-400"></i> Mochila & Itens Guardados
                                 </h5>
@@ -1304,14 +1309,14 @@
                                 </div>
                             </div>
 
-                            <!-- Maleta Tática Embutida (Grade Geométrica +2d6) -->
+                            <!-- Maleta Tática Embutida (Mochila Oficial +2d6) -->
                             <div id="embeddedBriefcaseSection" class="bg-neutral-950/90 border border-amber-500/40 rounded-xl p-3.5 sm:p-4 space-y-3">
                                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 pb-2.5">
                                     <div>
                                         <h5 class="text-xs sm:text-sm font-bold font-cinzel text-amber-300 flex items-center gap-1.5">
-                                            <i class="fa-solid fa-briefcase text-amber-400"></i> Maleta Tática (Grade Geométrica +2d6)
+                                            <i class="fa-solid fa-briefcase text-amber-400"></i> Maleta Tática / Mochila (Grade Geométrica +2d6)
                                         </h5>
-                                        <p class="text-[11px] text-gray-400">Arraste itens, clique para selecionar, pressione <kbd class="px-1 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-amber-300 font-mono">R</kbd> para girar ou <kbd class="px-1 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-red-300 font-mono">Del</kbd> para descartar.</p>
+                                        <p class="text-[11px] text-gray-400">Selecione uma arma, armadura, escudo ou acessório para equipar no personagem (saindo da maleta). Pressione <kbd class="px-1 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-amber-300 font-mono">R</kbd> para girar ou <kbd class="px-1 py-0.5 bg-neutral-800 border border-neutral-700 rounded text-red-300 font-mono">Del</kbd> para descartar.</p>
                                     </div>
                                     <div class="flex flex-wrap items-center gap-1.5">
                                         <span id="sheetBriefcaseStats" class="text-[11px] font-mono px-2.5 py-1 rounded bg-neutral-900 border border-cyan-500/40 text-cyan-300">Maleta 8×6</span>
@@ -1325,6 +1330,9 @@
 
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <div class="flex flex-wrap gap-1.5 text-xs">
+                                        <button type="button" id="btnSheetBriefcaseEquip" disabled class="px-2.5 py-1 rounded border border-emerald-500/50 bg-emerald-950/40 hover:bg-emerald-800/60 text-emerald-300 font-semibold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+                                            ⚔️ Equipar no Personagem
+                                        </button>
                                         <button type="button" id="btnSheetBriefcaseImport" class="px-2.5 py-1 rounded border border-cyan-500/50 bg-cyan-950/40 hover:bg-cyan-900/60 text-cyan-300 transition cursor-pointer">
                                             <i class="fa-solid fa-file-import mr-1"></i> Importar da Ficha
                                         </button>
@@ -1354,12 +1362,13 @@
                                                 <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 font-mono">1×1 Consumíveis</span>
                                             </div>
                                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                                                <input type="text" id="sheetCustomItemName" placeholder="Ex: Poção Menor, Erva Verde" class="bg-neutral-950 border border-neutral-700 rounded px-2 py-1.5 text-white">
+                                                <input type="text" id="sheetCustomItemName" placeholder="Ex: Poção Menor, Anel Rúnico" class="bg-neutral-950 border border-neutral-700 rounded px-2 py-1.5 text-white">
                                                 <select id="sheetCustomItemCategory" class="bg-neutral-950 border border-neutral-700 rounded px-2 py-1.5 text-gray-200">
                                                     <option value="Consumíveis" selected>🧪 Consumíveis</option>
                                                     <option value="Armas">⚔️ Armas</option>
                                                     <option value="Armaduras">🛡️ Armaduras</option>
                                                     <option value="Escudos">🛡️ Escudos</option>
+                                                    <option value="Acessórios">💍 Acessórios</option>
                                                     <option value="Aventura">🎒 Aventura</option>
                                                 </select>
                                                 <select id="sheetCustomItemSize" class="sm:col-span-2 bg-neutral-950 border border-amber-500/50 rounded px-2 py-1.5 text-amber-300 font-mono text-xs font-bold">
@@ -1635,34 +1644,31 @@
                                 <i class="fa-solid fa-toolbox"></i> Inventário Tático & Equipamento
                             </h3>
                             <div class="flex items-center gap-2 flex-wrap">
-                                <span id="liveWeightDisplay" class="text-xs text-gray-400 font-mono">Carga: 0 / 20 kg</span>
-                                <span id="liveEncumbranceBadge" class="text-[11px] px-2 py-0.5 rounded font-bold bg-neutral-800 text-gray-300">Carga Normal</span>
-                                <button type="button" onclick="document.getElementById('liveBriefcaseSection')?.scrollIntoView({ behavior: 'smooth', block: 'center' })" class="text-xs bg-amber-600/40 hover:bg-amber-600/60 text-amber-200 px-2.5 py-1 rounded border border-amber-400/60 flex items-center gap-1.5 transition font-semibold shadow-sm cursor-pointer" title="Ir para a Maleta Tática sincronizada desta ficha">
-                                    <i class="fa-solid fa-briefcase text-amber-300 text-xs"></i> Maleta Tática (Grid)
-                                </button>
+                                <span id="liveWeightDisplay" class="hidden text-xs text-gray-400 font-mono">Carga: 0 / 20 kg</span>
+                                <span id="liveEncumbranceBadge" class="hidden text-[11px] px-2 py-0.5 rounded font-bold bg-neutral-800 text-gray-300">Carga Normal</span>
                                 <a href="items.html" target="_blank" class="text-xs bg-neutral-800/80 hover:bg-neutral-700 text-gray-300 px-2.5 py-1 rounded border border-neutral-600 flex items-center gap-1.5 transition">
                                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> Gerenciador de Itens
                                 </a>
                             </div>
                         </div>
 
-                        <!-- Barra visual de Carga -->
-                        <div class="w-full bg-neutral-800 rounded-full h-2 mb-4 overflow-hidden border border-neutral-700">
+                        <!-- Barra visual de Carga (Oculta: substituída pela Maleta Tática) -->
+                        <div class="hidden w-full bg-neutral-800 rounded-full h-2 mb-4 overflow-hidden border border-neutral-700">
                             <div id="liveWeightBar" class="h-full bg-cyan-500 rounded-full transition-all duration-300" style="width: 0%"></div>
                         </div>
 
                         <!-- Slots Equipados -->
                         <div class="mb-4">
                             <div class="text-xs text-gray-400 font-semibold mb-2 uppercase flex items-center gap-1.5">
-                                <i class="fa-solid fa-shield-halved text-amber-400"></i> Itens Equipados
+                                <i class="fa-solid fa-shield-halved text-amber-400"></i> Itens Equipados no Personagem
                             </div>
                             <div id="liveEquippedGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
                                 <!-- Slots gerados dinamicamente -->
                             </div>
                         </div>
 
-                        <!-- Mochila & Consumíveis -->
-                        <div>
+                        <!-- Mochila & Consumíveis (Oculta: unificada na Maleta Tática) -->
+                        <div class="hidden">
                             <div class="text-xs text-gray-400 font-semibold mb-2 uppercase flex items-center gap-1.5">
                                 <i class="fa-solid fa-sack-dollar text-cyan-400"></i> Na Mochila / Guardados
                             </div>
@@ -1675,10 +1681,11 @@
                         <div id="liveBriefcaseSection" class="mt-4 pt-3 border-t border-neutral-700/80 space-y-2.5">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div class="text-xs text-amber-400 font-semibold uppercase flex items-center gap-1.5">
-                                    <i class="fa-solid fa-briefcase"></i> Maleta Tática em Sessão
+                                    <i class="fa-solid fa-briefcase"></i> Maleta Tática / Mochila em Sessão
                                 </div>
                                 <div class="flex flex-wrap items-center gap-1.5 text-xs">
                                     <span id="liveBriefcaseStats" class="text-[11px] font-mono px-2 py-0.5 rounded bg-neutral-950 border border-cyan-500/40 text-cyan-300">Maleta 8×6</span>
+                                    <button type="button" id="btnLiveBriefcaseEquip" disabled class="px-2 py-0.5 rounded border border-emerald-500/50 text-emerald-300 hover:bg-emerald-900/40 font-semibold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">⚔️ Equipar</button>
                                     <button type="button" id="btnLiveBriefcaseRotate" class="px-2 py-0.5 rounded border border-amber-500/50 text-amber-300 hover:bg-amber-900/40 transition cursor-pointer">Girar (R)</button>
                                     <button type="button" id="btnLiveBriefcaseRemove" class="px-2 py-0.5 rounded border border-red-500/50 text-red-300 hover:bg-red-900/40 transition cursor-pointer">Descartar</button>
                                     <a href="inventario_grid.html" target="_blank" class="px-2 py-0.5 rounded border border-neutral-600 text-gray-300 hover:bg-neutral-800 transition">Tela Cheia</a>
@@ -3460,6 +3467,10 @@
                     { id: 'accessory2', label: '✨ Acessório 2' }
                 ];
 
+                // Renderiza slots de equipamento vinculados à Maleta Tática
+                if (typeof window.renderEmbeddedEquippedGrids === 'function') {
+                    window.renderEmbeddedEquippedGrids();
+                } else {
                 equippedGrid.innerHTML = slotsDef.map(slot => {
                     const item = window._currentInventory.find(it => it.isEquipped && it.slot === slot.id);
                     if (item) {
@@ -3492,6 +3503,7 @@
                         `;
                     }
                 }).join('');
+                }
 
                 // Renderiza itens na mochila
                 const backpackItems = window._currentInventory.filter(it => !it.isEquipped);
@@ -3540,7 +3552,8 @@
                     }).join('');
                 }
 
-                // Eventos de Desequipar
+                // Eventos de Desequipar (fallback caso controlador da maleta ainda não tenha inicializado)
+                if (typeof window.renderEmbeddedEquippedGrids !== 'function') {
                 equippedGrid.querySelectorAll('.live-unequip-btn').forEach(btn => {
                     btn.addEventListener('click', () => {
                         const itemId = btn.dataset.id;
@@ -3548,6 +3561,7 @@
                         syncAndRefreshLiveState(sheetData);
                     });
                 });
+                }
 
                 // Eventos de Equipar
                 backpackGrid.querySelectorAll('.live-equip-btn').forEach(btn => {
@@ -3584,6 +3598,15 @@
                     window.renderEmbeddedBriefcaseLive();
                 }
             }
+
+            window.refreshLiveFromBriefcase = function () {
+                const sd = (typeof getFormAsJson === 'function') ? getFormAsJson() : {};
+                if (currentSheetId) {
+                    saveSheetToLocalStorage(currentSheetId, sd);
+                }
+                if (typeof updateLiveEffectiveStats === 'function') updateLiveEffectiveStats(sd);
+                if (typeof renderLiveAttacks === 'function') renderLiveAttacks(sd);
+            };
 
             function syncAndRefreshLiveState(sheetData) {
                 if (typeof CharacterInventoryBridge === 'undefined') return;
@@ -3666,6 +3689,10 @@
                     { id: 'accessory2', label: '✨ Acessório 2' }
                 ];
 
+                // Renderiza slots de equipamento vinculados à Maleta Tática
+                if (typeof window.renderEmbeddedEquippedGrids === 'function') {
+                    window.renderEmbeddedEquippedGrids();
+                } else {
                 equippedGrid.innerHTML = slotsDef.map(slot => {
                     const item = window._currentInventory.find(it => it.isEquipped && it.slot === slot.id);
                     if (item) {
@@ -3698,6 +3725,7 @@
                         `;
                     }
                 }).join('');
+                }
 
                 // Itens na Mochila
                 const backpackItems = window._currentInventory.filter(it => !it.isEquipped);
@@ -3748,7 +3776,8 @@
                     }).join('');
                 }
 
-                // Eventos de Desequipar
+                // Eventos de Desequipar (fallback)
+                if (typeof window.renderEmbeddedEquippedGrids !== 'function') {
                 equippedGrid.querySelectorAll('.edit-unequip-btn').forEach(btn => {
                     btn.addEventListener('click', () => {
                         const itemId = btn.dataset.id;
@@ -3756,6 +3785,7 @@
                         syncInventoryToSheetAndDom();
                     });
                 });
+                }
 
                 // Eventos de Equipar
                 backpackGrid.querySelectorAll('.edit-equip-btn').forEach(btn => {
@@ -4155,30 +4185,16 @@
                 const item = ItemCatalogEngine.getItemById(itemId);
                 if (!item) return;
 
-                const eqEl = document.getElementById('equipment');
-                if (eqEl) {
-                    if (typeof CharacterInventoryBridge !== 'undefined') {
-                        const curInv = window._currentInventory || CharacterInventoryBridge.parseEquipmentTextToInventory(eqEl.value || '');
-                        window._currentInventory = CharacterInventoryBridge.addItem(curInv, item);
-                        const dummySheet = { equipment: eqEl.value || '', inventory: window._currentInventory };
-                        const synced = CharacterInventoryBridge.syncSheetWithInventory(dummySheet, window._currentInventory);
-                        eqEl.value = synced.equipment;
-                    } else {
-                        const dummySheet = { equipment: eqEl.value || '' };
-                        const updated = ItemCatalogEngine.addItemToSheet(dummySheet, item);
-                        eqEl.value = updated.equipment;
+                if (typeof AudioSfxEngine !== 'undefined') AudioSfxEngine.playConditionToggle();
+                let placedMsg = `<strong>${item.name}</strong> foi guardado na Maleta Tática do personagem!`;
+                if (typeof window.addItemToEmbeddedBriefcase === 'function') {
+                    const res = window.addItemToEmbeddedBriefcase(item);
+                    if (res && !res.ok) {
+                        placedMsg = `<span class="text-red-300">${res.message}</span>`;
                     }
                 }
-
-                if (typeof AudioSfxEngine !== 'undefined') AudioSfxEngine.playConditionToggle();
-                if (typeof window.addItemToEmbeddedBriefcase === 'function') {
-                    window.addItemToEmbeddedBriefcase(item);
-                }
-                if (typeof window.renderEditModeInventory === 'function') {
-                    window.renderEditModeInventory();
-                }
                 window.closeItemCatalogModal();
-                showModalMessage('Equipamento Adicionado', `<div class="text-sm text-amber-300"><strong>${item.name}</strong> foi adicionado ao equipamento do personagem!</div>`);
+                showModalMessage('Maleta Tática', `<div class="text-sm text-amber-300">${placedMsg}</div>`);
             }
         };
 
@@ -4190,9 +4206,122 @@
             let briefcaseDrag = null;
             let lastSyncedCharId = '';
 
+            const EQUIPPED_SLOTS_META = [
+                { id: 'mainHand', label: '⚔️ Mão Principal' },
+                { id: 'offHand', label: '🛡️ Mão Secundária' },
+                { id: 'armor', label: '🦺 Armadura' },
+                { id: 'accessory1', label: '💍 Acessório 1' },
+                { id: 'accessory2', label: '✨ Acessório 2' }
+            ];
+
             function getBriefcaseCategoryClass(item) {
-                const valid = ['Armas', 'Armaduras', 'Escudos', 'Consumíveis', 'Aventura'];
+                const valid = ['Armas', 'Armaduras', 'Escudos', 'Consumíveis', 'Aventura', 'Acessórios'];
                 return 'briefcase-cat-' + (item && valid.includes(item.category) ? item.category : 'default');
+            }
+
+            function syncBriefcaseToSheetInventory() {
+                const ctrl = getController();
+                if (!ctrl) return;
+                const flatList = ctrl.toFlatInventoryList();
+                window._currentInventory = flatList;
+
+                const eqEl = document.getElementById('equipment');
+                if (eqEl && typeof CharacterInventoryBridge !== 'undefined') {
+                    const synced = CharacterInventoryBridge.syncSheetWithInventory({ equipment: eqEl.value || '' }, flatList);
+                    eqEl.value = synced.equipment;
+                }
+
+                if (typeof window.refreshLiveFromBriefcase === 'function') {
+                    window.refreshLiveFromBriefcase();
+                }
+            }
+
+            function renderEquippedSlotsGrid(gridEl) {
+                const ctrl = getController();
+                if (!ctrl || !gridEl) return;
+
+                const equipped = ctrl.getEquippedSlots();
+                gridEl.replaceChildren();
+
+                EQUIPPED_SLOTS_META.forEach(slotMeta => {
+                    const item = equipped[slotMeta.id];
+                    const card = document.createElement('div');
+
+                    if (item) {
+                        card.className = 'bg-neutral-800/80 border border-amber-500/50 rounded-lg p-2.5 flex justify-between items-center text-xs shadow';
+
+                        const infoWrap = document.createElement('div');
+                        infoWrap.className = 'overflow-hidden pr-2';
+
+                        const slotLabelEl = document.createElement('div');
+                        slotLabelEl.className = 'text-[10px] text-amber-400 font-bold uppercase tracking-wider';
+                        slotLabelEl.textContent = slotMeta.label;
+
+                        const nameEl = document.createElement('div');
+                        nameEl.className = 'font-bold text-gray-100 truncate';
+                        nameEl.textContent = item.name;
+
+                        const statsEl = document.createElement('div');
+                        statsEl.className = 'text-[10px] text-gray-400 flex flex-wrap gap-1 mt-0.5';
+
+                        const badges = [];
+                        if (item.damage) badges.push(`⚔ ${item.damage}`);
+                        if (item.defenseBonus) badges.push(`🛡 +${item.defenseBonus}`);
+                        const armVal = parseInt(item.armorValue || item.armorReduction, 10) || 0;
+                        if (armVal) badges.push(`🦺 Arm ${armVal}`);
+                        if (badges.length === 0) badges.push(item.category || 'Equipado');
+                        statsEl.textContent = badges.join(' · ');
+
+                        infoWrap.appendChild(slotLabelEl);
+                        infoWrap.appendChild(nameEl);
+                        infoWrap.appendChild(statsEl);
+
+                        const unequipBtn = document.createElement('button');
+                        unequipBtn.type = 'button';
+                        unequipBtn.className = 'text-xs px-2.5 py-1.5 bg-neutral-700/80 hover:bg-neutral-600 border border-neutral-600 text-gray-200 rounded transition cursor-pointer font-semibold shrink-0';
+                        unequipBtn.title = 'Desequipar e guardar de volta na Maleta Tática';
+                        unequipBtn.textContent = 'Desequipar';
+                        unequipBtn.addEventListener('click', () => {
+                            const res = ctrl.unequipSlot(slotMeta.id);
+                            setBriefcaseMsg(res.message);
+                            if (res.ok) {
+                                syncBriefcaseToSheetInventory();
+                            }
+                            renderAllBriefcaseViews();
+                        });
+
+                        card.appendChild(infoWrap);
+                        card.appendChild(unequipBtn);
+                    } else {
+                        card.className = 'bg-neutral-900/60 border border-dashed border-neutral-700/80 rounded-lg p-2.5 flex justify-between items-center text-xs opacity-70';
+                        const emptyWrap = document.createElement('div');
+
+                        const slotLabelEl = document.createElement('div');
+                        slotLabelEl.className = 'text-[10px] text-gray-400 uppercase font-semibold';
+                        slotLabelEl.textContent = slotMeta.label;
+
+                        const emptyTextEl = document.createElement('div');
+                        emptyTextEl.className = 'italic text-gray-400';
+                        emptyTextEl.textContent = 'Espaço Livre';
+
+                        emptyWrap.appendChild(slotLabelEl);
+                        emptyWrap.appendChild(emptyTextEl);
+                        card.appendChild(emptyWrap);
+                    }
+
+                    gridEl.appendChild(card);
+                });
+            }
+
+            function updateEquipButtonsState() {
+                const ctrl = getController();
+                const canEquip = ctrl ? ctrl.isSelectedEquippable() : false;
+                ['btnSheetBriefcaseEquip', 'btnLiveBriefcaseEquip'].forEach(btnId => {
+                    const btn = document.getElementById(btnId);
+                    if (btn) {
+                        btn.disabled = !canEquip;
+                    }
+                });
             }
 
             function setBriefcaseMsg(text) {
@@ -4298,6 +4427,7 @@
                                 if (briefcaseDrag.kind === 'new') {
                                     ctrl.placeNewItem(briefcaseDrag.itemId, x, y, Boolean(briefcaseDrag.rotated));
                                     setBriefcaseMsg('Item guardado na grade.');
+                                    syncBriefcaseToSheetInventory();
                                 } else {
                                     ctrl.moveItem(briefcaseDrag.uid, x, y, Boolean(briefcaseDrag.rotated));
                                     setBriefcaseMsg('Item movido.');
@@ -4400,6 +4530,7 @@
                     btn.addEventListener('click', () => {
                         const res = ctrl.autoPlaceItem(item.id);
                         setBriefcaseMsg(res.message);
+                        if (res.ok) syncBriefcaseToSheetInventory();
                         renderAllBriefcaseViews();
                     });
 
@@ -4416,14 +4547,24 @@
                     document.getElementById('live-case-grid'),
                     document.getElementById('liveBriefcaseStats')
                 );
+                renderEquippedSlotsGrid(document.getElementById('editEquippedGrid'));
+                renderEquippedSlotsGrid(document.getElementById('liveEquippedGrid'));
+                updateEquipButtonsState();
                 renderBriefcasePalette();
             }
+
+            window.renderEmbeddedEquippedGrids = function () {
+                renderEquippedSlotsGrid(document.getElementById('editEquippedGrid'));
+                renderEquippedSlotsGrid(document.getElementById('liveEquippedGrid'));
+            };
 
             window.renderEmbeddedBriefcaseLive = function () {
                 renderBriefcaseGrid(
                     document.getElementById('live-case-grid'),
                     document.getElementById('liveBriefcaseStats')
                 );
+                renderEquippedSlotsGrid(document.getElementById('liveEquippedGrid'));
+                updateEquipButtonsState();
             };
 
             window.syncEmbeddedBriefcase = function (forceReloadChar = false) {
@@ -4438,6 +4579,7 @@
                 if (forceReloadChar || activeId !== lastSyncedCharId) {
                     lastSyncedCharId = activeId;
                     ctrl.switchCharacter(activeId, forVal, conVal);
+                    syncBriefcaseToSheetInventory();
                 } else {
                     ctrl.syncDimensions(forVal, conVal);
                 }
@@ -4447,10 +4589,12 @@
 
             window.addItemToEmbeddedBriefcase = function (item) {
                 const ctrl = getController();
-                if (!ctrl || !item) return;
+                if (!ctrl || !item) return null;
                 const res = ctrl.autoPlaceItem(item);
                 setBriefcaseMsg(res.message);
+                if (res.ok) syncBriefcaseToSheetInventory();
                 renderAllBriefcaseViews();
+                return res;
             };
 
             window.initEmbeddedBriefcaseUI = function () {
@@ -4514,12 +4658,26 @@
                             const res = ctrl.createAndPlaceCustomItem({ name, category, w, h }, true);
                             if (nameInput) nameInput.value = '';
                             setBriefcaseMsg(res.message);
+                            if (res.placed) syncBriefcaseToSheetInventory();
                             renderAllBriefcaseViews();
                         } catch (err) {
                             setBriefcaseMsg(err.message || 'Erro ao criar item.');
                         }
                     });
                 }
+
+                ['btnSheetBriefcaseEquip', 'btnLiveBriefcaseEquip'].forEach(btnId => {
+                    const btn = document.getElementById(btnId);
+                    if (btn && !btn.dataset.bound) {
+                        btn.dataset.bound = 'true';
+                        btn.addEventListener('click', () => {
+                            const res = ctrl.equipSelected();
+                            setBriefcaseMsg(res.message);
+                            if (res.ok) syncBriefcaseToSheetInventory();
+                            renderAllBriefcaseViews();
+                        });
+                    }
+                });
 
                 const importBtn = document.getElementById('btnSheetBriefcaseImport');
                 if (importBtn && !importBtn.dataset.bound) {
@@ -4533,6 +4691,7 @@
                                 : []);
                         const res = ctrl.importFromSheetInventory(list);
                         setBriefcaseMsg(`Importados: ${res.importedCount} · Ignorados/Sem espaço: ${res.skippedCount}`);
+                        if (res.importedCount > 0) syncBriefcaseToSheetInventory();
                         renderAllBriefcaseViews();
                     });
                 }
@@ -4556,6 +4715,7 @@
                         btn.addEventListener('click', () => {
                             const res = ctrl.removeSelected();
                             setBriefcaseMsg(res.message);
+                            if (res.ok) syncBriefcaseToSheetInventory();
                             renderAllBriefcaseViews();
                         });
                     }
@@ -4567,6 +4727,7 @@
                     clearBtn.addEventListener('click', () => {
                         ctrl.clearAll();
                         setBriefcaseMsg('Maleta esvaziada.');
+                        syncBriefcaseToSheetInventory();
                         renderAllBriefcaseViews();
                     });
                 }
@@ -4588,6 +4749,7 @@
                             if (ctrl.getSelectedUid()) {
                                 const res = ctrl.removeSelected();
                                 setBriefcaseMsg(res.message);
+                                if (res.ok) syncBriefcaseToSheetInventory();
                                 renderAllBriefcaseViews();
                             }
                         }
