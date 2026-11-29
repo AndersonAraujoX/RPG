@@ -3159,7 +3159,9 @@
 
                 const des = parseInt(sheetData.des) || 2;
                 const forca = parseInt(sheetData.for) || 2;
-                const baseDef = CharacterSheetRules.calcDefense(des);
+                const baseDef = (typeof CharacterSheetRules !== 'undefined' && typeof CharacterSheetRules.calcDefense === 'function')
+                    ? CharacterSheetRules.calcDefense(des)
+                    : (7 + des);
                 const effectiveDef = (typeof LiveSheetController !== 'undefined')
                     ? LiveSheetController.getEffectiveDefense(baseDef, liveCharacterState.activeConditions)
                     : baseDef;
@@ -3179,7 +3181,9 @@
                 }
 
                 if (effectiveDmgForcaEl) {
-                    const dano = CharacterSheetRules.calcDanoForca(forca);
+                    const dano = (typeof CharacterSheetRules !== 'undefined' && typeof CharacterSheetRules.calcForceDamage === 'function')
+                        ? CharacterSheetRules.calcForceDamage(forca)
+                        : 0;
                     effectiveDmgForcaEl.textContent = `+${dano}`;
                 }
             }
@@ -4232,7 +4236,11 @@
                 }
 
                 if (typeof window.refreshLiveFromBriefcase === 'function') {
-                    window.refreshLiveFromBriefcase();
+                    try {
+                        window.refreshLiveFromBriefcase();
+                    } catch (_err) {
+                        // Isola falhas secundárias no HUD Live para não impedir atualização da maleta
+                    }
                 }
             }
 
@@ -4308,6 +4316,25 @@
                         emptyWrap.appendChild(emptyTextEl);
                         card.appendChild(emptyWrap);
                     }
+
+                    card.addEventListener('dragover', (ev) => {
+                        if (!briefcaseDrag || briefcaseDrag.kind !== 'move' || !briefcaseDrag.uid) return;
+                        ev.preventDefault();
+                        card.classList.add('ring-2', 'ring-amber-400');
+                    });
+                    card.addEventListener('dragleave', () => {
+                        card.classList.remove('ring-2', 'ring-amber-400');
+                    });
+                    card.addEventListener('drop', (ev) => {
+                        card.classList.remove('ring-2', 'ring-amber-400');
+                        if (!briefcaseDrag || briefcaseDrag.kind !== 'move' || !briefcaseDrag.uid) return;
+                        ev.preventDefault();
+                        const res = ctrl.equipItemByUid(briefcaseDrag.uid, slotMeta.id);
+                        briefcaseDrag = null;
+                        setBriefcaseMsg(res.message);
+                        if (res.ok) syncBriefcaseToSheetInventory();
+                        renderAllBriefcaseViews();
+                    });
 
                     gridEl.appendChild(card);
                 });
@@ -4473,6 +4500,14 @@
                     el.addEventListener('click', (ev) => {
                         ev.stopPropagation();
                         ctrl.selectItem(entry.uid);
+                        renderAllBriefcaseViews();
+                    });
+                    el.addEventListener('dblclick', (ev) => {
+                        ev.stopPropagation();
+                        if (!ctrl.isItemEquippable(item)) return;
+                        const res = ctrl.equipItemByUid(entry.uid, null);
+                        setBriefcaseMsg(res.message);
+                        if (res.ok) syncBriefcaseToSheetInventory();
                         renderAllBriefcaseViews();
                     });
                     el.addEventListener('dragstart', (ev) => {

@@ -459,4 +459,46 @@ QUnit.module('EmbeddedBriefcaseController — Maleta Tática na Ficha (AAA)', fu
         assert.ok(formHtml.includes('value="Acessórios"'), 'Categoria Acessórios deve existir no criador de itens');
         assert.ok(formHtml.includes('id="editWeightContainer" class="hidden'), 'Barra de carga em kg antiga deve ficar oculta');
     });
+
+    QUnit.test('13. Regressão & Drop por Slot: equipItemByUid direciona slot preferencial e formV6.html não chama métodos inexistentes (AAA)', function (assert) {
+        // Arrange
+        const storage = createMockStorage();
+        const ctrl = new EmbeddedBriefcaseController({
+            gridEngine: GridInventoryEngine,
+            catalogEngine: ItemCatalogEngine,
+            storage,
+            forVal: 3,
+            conVal: 3
+        });
+
+        const ringRes = ctrl.createAndPlaceCustomItem({ name: 'Anel Arcano', category: 'Acessórios', w: 1, h: 1 }, true);
+        const ringUid = ringRes.inv.items[0].uid;
+
+        ctrl.autoPlaceItem('adaga_aco');
+        const daggerUid = ctrl.getSelectedUid();
+
+        ctrl.autoPlaceItem('cota_malha');
+        const armorUid = ctrl.getSelectedUid();
+
+        ctrl.autoPlaceItem('pocao_cura');
+        const potionUid = ctrl.getSelectedUid();
+
+        // Act
+        const eqRingAcc2 = ctrl.equipItemByUid(ringUid, 'accessory2');
+        const eqDaggerOffHand = ctrl.equipItemByUid(daggerUid, 'offHand');
+        const badArmorInAcc1 = ctrl.equipItemByUid(armorUid, 'accessory1');
+        const badPotionInMain = ctrl.equipItemByUid(potionUid, 'mainHand');
+
+        // Assert
+        assert.ok(eqRingAcc2.ok && eqRingAcc2.slot === 'accessory2', 'Acessório solto em accessory2 vai direto para accessory2');
+        assert.ok(eqDaggerOffHand.ok && eqDaggerOffHand.slot === 'offHand', 'Arma solta em offHand vai para mão secundária');
+        assert.strictEqual(badArmorInAcc1.ok, false, 'Armadura não pode ser solta no slot de acessório');
+        assert.strictEqual(badPotionInMain.ok, false, 'Consumível não pode ser equipado por drag-and-drop');
+
+        // Assert: regressão em formV6.html
+        const formHtml = fs.readFileSync(FORM_V6_PATH, 'utf-8');
+        assert.notOk(formHtml.includes('CharacterSheetRules.calcDanoForca'), 'Não deve chamar método inexistente calcDanoForca');
+        assert.notOk(/CharacterSheetRules\.calcDefense\(des\)\s*;/.test(formHtml), 'Não deve chamar calcDefense sem guarda de existência');
+        assert.ok(formHtml.includes('ctrl.equipItemByUid'), 'formV6.html deve suportar equipItemByUid (drop nos slots e duplo clique)');
+    });
 });

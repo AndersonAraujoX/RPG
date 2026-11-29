@@ -73,6 +73,28 @@
     }
 
     /**
+     * Retorna a lista de slots corporais compatíveis com um item equipável.
+     * @param {Object} item
+     * @returns {string[]}
+     */
+    function getCompatibleSlots(item) {
+        if (!isItemEquippable(item)) return [];
+        const cat = normalizeText(`${item?.category || ''} ${item?.type || ''}`);
+        const name = normalizeText(item?.name || '');
+
+        if (cat.includes('escudo') || name.includes('escudo') || name.includes('broquel')) {
+            return ['offHand'];
+        }
+        if (cat.includes('armadura') || (parseInt(item?.armorReduction || item?.armorValue, 10) || 0) > 0) {
+            return ['armor'];
+        }
+        if (cat.includes('acessorio') || /anel|amuleto|capa|reliquia|colar|bracelete|pingente|talisma|coroa|broche/.test(name)) {
+            return ['accessory1', 'accessory2'];
+        }
+        return ['mainHand', 'offHand'];
+    }
+
+    /**
      * Resolve o slot corporal adequado para um item equipável.
      * @param {Object} item
      * @param {Object} equippedSlots
@@ -82,21 +104,14 @@
         if (item && EQUIPPED_SLOTS.includes(item.slot)) {
             return item.slot;
         }
-        const cat = normalizeText(`${item?.category || ''} ${item?.type || ''}`);
-        const name = normalizeText(item?.name || '');
-
-        if (cat.includes('escudo') || name.includes('escudo') || name.includes('broquel')) {
-            return 'offHand';
-        }
-        if (cat.includes('armadura') || (parseInt(item?.armorReduction || item?.armorValue, 10) || 0) > 0) {
-            return 'armor';
-        }
-        if (cat.includes('acessorio') || /anel|amuleto|capa|reliquia|colar|bracelete|pingente|talisma|coroa|broche/.test(name)) {
+        const compatible = getCompatibleSlots(item);
+        if (compatible.length === 0) return 'mainHand';
+        if (compatible.includes('accessory1')) {
             if (!equippedSlots.accessory1) return 'accessory1';
             if (!equippedSlots.accessory2) return 'accessory2';
             return 'accessory1';
         }
-        return 'mainHand';
+        return compatible[0];
     }
 
     class EmbeddedBriefcaseController {
@@ -474,11 +489,13 @@
         }
 
         /**
-         * Equipa o item selecionado da maleta no slot corporal correspondente,
-         * removendo-o da grade da maleta. Faz swap atômico caso o slot esteja ocupado.
+         * Equipa um item específico da maleta (por uid) no slot preferencial informado
+         * ou no slot corporal padrão compatível, removendo-o da grade da maleta.
+         * @param {number|string} uid
+         * @param {string|null} [preferredSlot=null]
          */
-        equipSelected() {
-            if (!this.selectedUid) {
+        equipItemByUid(uid, preferredSlot = null) {
+            if (!uid) {
                 return {
                     ok: false,
                     message: 'Selecione uma arma, armadura, escudo ou acessório na maleta para equipar.',
@@ -487,7 +504,7 @@
                 };
             }
 
-            const entry = this.inv.items.find(e => e.uid === this.selectedUid);
+            const entry = this.inv.items.find(e => e.uid === uid);
             const item = entry ? this.resolveItem(entry.itemId) : null;
             if (!entry || !item) {
                 return {
@@ -507,7 +524,20 @@
                 };
             }
 
-            const targetSlot = resolveSlotForItem(item, this.equipped);
+            const compatibleSlots = getCompatibleSlots(item);
+            let targetSlot = resolveSlotForItem(item, this.equipped);
+            if (preferredSlot) {
+                if (!EQUIPPED_SLOTS.includes(preferredSlot) || !compatibleSlots.includes(preferredSlot)) {
+                    return {
+                        ok: false,
+                        message: `"${item.name}" não é compatível com este slot corporal.`,
+                        inv: this._cloneInventory(),
+                        equipped: this.getEquippedSlots()
+                    };
+                }
+                targetSlot = preferredSlot;
+            }
+
             let nextInv = this.gridEngine.removeItem(this.inv, entry.uid);
             const previousItem = this.equipped[targetSlot] || null;
 
@@ -550,6 +580,14 @@
                 inv: this._cloneInventory(),
                 equipped: this.getEquippedSlots()
             };
+        }
+
+        /**
+         * Equipa o item selecionado da maleta no slot corporal correspondente,
+         * removendo-o da grade da maleta. Faz swap atômico caso o slot esteja ocupado.
+         */
+        equipSelected() {
+            return this.equipItemByUid(this.selectedUid, null);
         }
 
         /**
@@ -750,6 +788,7 @@
 
     EmbeddedBriefcaseController.EQUIPPED_SLOTS = EQUIPPED_SLOTS;
     EmbeddedBriefcaseController.isItemEquippable = isItemEquippable;
+    EmbeddedBriefcaseController.getCompatibleSlots = getCompatibleSlots;
     EmbeddedBriefcaseController.resolveSlotForItem = resolveSlotForItem;
 
     return EmbeddedBriefcaseController;
