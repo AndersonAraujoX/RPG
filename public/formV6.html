@@ -4244,6 +4244,26 @@
                 }
             }
 
+            function readDragPayload(ev) {
+                if (briefcaseDrag && briefcaseDrag.itemId) return briefcaseDrag;
+                try {
+                    const raw = ev?.dataTransfer?.getData('text/plain');
+                    if (raw && raw.startsWith('{')) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && parsed.itemId) return parsed;
+                    }
+                } catch (_err) {}
+                return null;
+            }
+
+            function clearAllDragHighlights() {
+                document.querySelectorAll('#editEquippedGrid > div, #liveEquippedGrid > div').forEach(el => {
+                    el.classList.remove('ring-2', 'ring-amber-400', 'ring-emerald-400', 'ring-red-500');
+                });
+                clearCellHints(document.getElementById('sheet-case-grid'));
+                clearCellHints(document.getElementById('live-case-grid'));
+            }
+
             function renderEquippedSlotsGrid(gridEl) {
                 const ctrl = getController();
                 if (!ctrl || !gridEl) return;
@@ -4256,10 +4276,10 @@
                     const card = document.createElement('div');
 
                     if (item) {
-                        card.className = 'bg-neutral-800/80 border border-amber-500/50 rounded-lg p-2.5 flex justify-between items-center text-xs shadow';
+                        card.className = 'bg-neutral-800/80 border border-amber-500/50 rounded-lg p-2.5 flex justify-between items-center text-xs shadow transition';
 
                         const infoWrap = document.createElement('div');
-                        infoWrap.className = 'overflow-hidden pr-2';
+                        infoWrap.className = 'overflow-hidden pr-2 pointer-events-none';
 
                         const slotLabelEl = document.createElement('div');
                         slotLabelEl.className = 'text-[10px] text-amber-400 font-bold uppercase tracking-wider';
@@ -4301,8 +4321,9 @@
                         card.appendChild(infoWrap);
                         card.appendChild(unequipBtn);
                     } else {
-                        card.className = 'bg-neutral-900/60 border border-dashed border-neutral-700/80 rounded-lg p-2.5 flex justify-between items-center text-xs opacity-70';
+                        card.className = 'bg-neutral-900/60 border border-dashed border-neutral-700/80 rounded-lg p-2.5 flex justify-between items-center text-xs opacity-70 transition';
                         const emptyWrap = document.createElement('div');
+                        emptyWrap.className = 'pointer-events-none';
 
                         const slotLabelEl = document.createElement('div');
                         slotLabelEl.className = 'text-[10px] text-gray-400 uppercase font-semibold';
@@ -4317,19 +4338,32 @@
                         card.appendChild(emptyWrap);
                     }
 
-                    card.addEventListener('dragover', (ev) => {
-                        if (!briefcaseDrag || briefcaseDrag.kind !== 'move' || !briefcaseDrag.uid) return;
+                    const handleSlotDragHover = (ev) => {
+                        const dragInfo = readDragPayload(ev);
+                        if (!dragInfo) return;
                         ev.preventDefault();
-                        card.classList.add('ring-2', 'ring-amber-400');
-                    });
+                        if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move';
+                        const dragItem = ctrl.resolveItem(dragInfo.itemId);
+                        const isCompatible = dragItem && typeof EmbeddedBriefcaseController.getCompatibleSlots === 'function'
+                            ? EmbeddedBriefcaseController.getCompatibleSlots(dragItem).includes(slotMeta.id)
+                            : true;
+                        card.classList.remove('ring-amber-400', 'ring-emerald-400', 'ring-red-500');
+                        card.classList.add('ring-2', isCompatible ? 'ring-emerald-400' : 'ring-red-500');
+                    };
+
+                    card.addEventListener('dragenter', handleSlotDragHover);
+                    card.addEventListener('dragover', handleSlotDragHover);
                     card.addEventListener('dragleave', () => {
-                        card.classList.remove('ring-2', 'ring-amber-400');
+                        card.classList.remove('ring-2', 'ring-amber-400', 'ring-emerald-400', 'ring-red-500');
                     });
                     card.addEventListener('drop', (ev) => {
-                        card.classList.remove('ring-2', 'ring-amber-400');
-                        if (!briefcaseDrag || briefcaseDrag.kind !== 'move' || !briefcaseDrag.uid) return;
+                        card.classList.remove('ring-2', 'ring-amber-400', 'ring-emerald-400', 'ring-red-500');
+                        const dragInfo = readDragPayload(ev);
+                        if (!dragInfo) return;
                         ev.preventDefault();
-                        const res = ctrl.equipItemByUid(briefcaseDrag.uid, slotMeta.id);
+                        const res = dragInfo.kind === 'new'
+                            ? ctrl.equipNewItem(dragInfo.itemId, slotMeta.id)
+                            : ctrl.equipItemByUid(dragInfo.uid, slotMeta.id);
                         briefcaseDrag = null;
                         setBriefcaseMsg(res.message);
                         if (res.ok) syncBriefcaseToSheetInventory();
@@ -4449,14 +4483,15 @@
                         cell.addEventListener('drop', (ev) => {
                             ev.preventDefault();
                             clearCellHints(gridEl);
-                            if (!briefcaseDrag) return;
+                            const dragInfo = readDragPayload(ev);
+                            if (!dragInfo) return;
                             try {
-                                if (briefcaseDrag.kind === 'new') {
-                                    ctrl.placeNewItem(briefcaseDrag.itemId, x, y, Boolean(briefcaseDrag.rotated));
+                                if (dragInfo.kind === 'new') {
+                                    ctrl.placeNewItem(dragInfo.itemId, x, y, Boolean(dragInfo.rotated));
                                     setBriefcaseMsg('Item guardado na grade.');
                                     syncBriefcaseToSheetInventory();
                                 } else {
-                                    ctrl.moveItem(briefcaseDrag.uid, x, y, Boolean(briefcaseDrag.rotated));
+                                    ctrl.moveItem(dragInfo.uid, x, y, Boolean(dragInfo.rotated));
                                     setBriefcaseMsg('Item movido.');
                                 }
                                 renderAllBriefcaseViews();
@@ -4518,8 +4553,13 @@
                             rotated: Boolean(entry.rotated)
                         };
                         if (ev.dataTransfer) {
-                            ev.dataTransfer.setData('text/plain', entry.uid);
+                            ev.dataTransfer.effectAllowed = 'move';
+                            ev.dataTransfer.setData('text/plain', JSON.stringify(briefcaseDrag));
                         }
+                    });
+                    el.addEventListener('dragend', () => {
+                        briefcaseDrag = null;
+                        clearAllDragHighlights();
                     });
                     el.addEventListener('dragover', (ev) => ev.preventDefault());
 
@@ -4560,7 +4600,14 @@
 
                     btn.addEventListener('dragstart', (ev) => {
                         briefcaseDrag = { kind: 'new', itemId: item.id, rotated: false };
-                        if (ev.dataTransfer) ev.dataTransfer.setData('text/plain', item.id);
+                        if (ev.dataTransfer) {
+                            ev.dataTransfer.effectAllowed = 'move';
+                            ev.dataTransfer.setData('text/plain', JSON.stringify(briefcaseDrag));
+                        }
+                    });
+                    btn.addEventListener('dragend', () => {
+                        briefcaseDrag = null;
+                        clearAllDragHighlights();
                     });
                     btn.addEventListener('click', () => {
                         const res = ctrl.autoPlaceItem(item.id);

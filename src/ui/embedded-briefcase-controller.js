@@ -489,32 +489,10 @@
         }
 
         /**
-         * Equipa um item específico da maleta (por uid) no slot preferencial informado
-         * ou no slot corporal padrão compatível, removendo-o da grade da maleta.
-         * @param {number|string} uid
-         * @param {string|null} [preferredSlot=null]
+         * Helper interno atômico para equipar um item já resolvido em um slot corporal.
+         * @private
          */
-        equipItemByUid(uid, preferredSlot = null) {
-            if (!uid) {
-                return {
-                    ok: false,
-                    message: 'Selecione uma arma, armadura, escudo ou acessório na maleta para equipar.',
-                    inv: this._cloneInventory(),
-                    equipped: this.getEquippedSlots()
-                };
-            }
-
-            const entry = this.inv.items.find(e => e.uid === uid);
-            const item = entry ? this.resolveItem(entry.itemId) : null;
-            if (!entry || !item) {
-                return {
-                    ok: false,
-                    message: 'Item selecionado não encontrado na maleta.',
-                    inv: this._cloneInventory(),
-                    equipped: this.getEquippedSlots()
-                };
-            }
-
+        _equipResolvedItem(item, preferredSlot, baseInv) {
             if (!isItemEquippable(item)) {
                 return {
                     ok: false,
@@ -538,7 +516,7 @@
                 targetSlot = preferredSlot;
             }
 
-            let nextInv = this.gridEngine.removeItem(this.inv, entry.uid);
+            let nextInv = baseInv;
             const previousItem = this.equipped[targetSlot] || null;
 
             if (previousItem) {
@@ -580,6 +558,56 @@
                 inv: this._cloneInventory(),
                 equipped: this.getEquippedSlots()
             };
+        }
+
+        /**
+         * Equipa um item específico da maleta (por uid) no slot preferencial informado
+         * ou no slot corporal padrão compatível, removendo-o da grade da maleta.
+         * @param {number|string} uid
+         * @param {string|null} [preferredSlot=null]
+         */
+        equipItemByUid(uid, preferredSlot = null) {
+            if (!uid) {
+                return {
+                    ok: false,
+                    message: 'Selecione uma arma, armadura, escudo ou acessório na maleta para equipar.',
+                    inv: this._cloneInventory(),
+                    equipped: this.getEquippedSlots()
+                };
+            }
+
+            const entry = this.inv.items.find(e => e.uid === uid);
+            const item = entry ? this.resolveItem(entry.itemId) : null;
+            if (!entry || !item) {
+                return {
+                    ok: false,
+                    message: 'Item selecionado não encontrado na maleta.',
+                    inv: this._cloneInventory(),
+                    equipped: this.getEquippedSlots()
+                };
+            }
+
+            const nextInv = this.gridEngine.removeItem(this.inv, entry.uid);
+            return this._equipResolvedItem(item, preferredSlot, nextInv);
+        }
+
+        /**
+         * Equipa diretamente um item do catálogo/paleta (sem passar antes pela grade)
+         * no slot preferencial informado ou padrão compatível.
+         * @param {string} itemId
+         * @param {string|null} [preferredSlot=null]
+         */
+        equipNewItem(itemId, preferredSlot = null) {
+            const item = this.resolveItem(itemId);
+            if (!item) {
+                return {
+                    ok: false,
+                    message: 'Item não encontrado para equipar.',
+                    inv: this._cloneInventory(),
+                    equipped: this.getEquippedSlots()
+                };
+            }
+            return this._equipResolvedItem(item, preferredSlot, this.inv);
         }
 
         /**

@@ -501,4 +501,49 @@ QUnit.module('EmbeddedBriefcaseController — Maleta Tática na Ficha (AAA)', fu
         assert.notOk(/CharacterSheetRules\.calcDefense\(des\)\s*;/.test(formHtml), 'Não deve chamar calcDefense sem guarda de existência');
         assert.ok(formHtml.includes('ctrl.equipItemByUid'), 'formV6.html deve suportar equipItemByUid (drop nos slots e duplo clique)');
     });
+
+    QUnit.test('14. Regressão Drag-and-Drop Paleta -> Slot: equipNewItem equipa direto e faz swap/rollback atômico (AAA)', function (assert) {
+        // Arrange
+        const storage = createMockStorage();
+        const ctrl = new EmbeddedBriefcaseController({
+            gridEngine: GridInventoryEngine,
+            catalogEngine: ItemCatalogEngine,
+            storage,
+            forVal: 0,
+            conVal: 0
+        });
+
+        // Act & Assert: equipar direto da paleta nos slots desejados
+        const directSword = ctrl.equipNewItem('espada_longa', 'mainHand');
+        const directShield = ctrl.equipNewItem('escudo_aco', 'offHand');
+        const badDirectPotion = ctrl.equipNewItem('pocao_cura', 'mainHand');
+        const badDirectSlot = ctrl.equipNewItem('cota_malha', 'accessory1');
+
+        assert.ok(directSword.ok && directSword.slot === 'mainHand', 'equipNewItem deve equipar arma direto da paleta');
+        assert.ok(directShield.ok && directShield.slot === 'offHand', 'equipNewItem deve equipar escudo direto da paleta');
+        assert.strictEqual(badDirectPotion.ok, false, 'Consumível da paleta não pode ser equipado no slot');
+        assert.strictEqual(badDirectSlot.ok, false, 'Armadura da paleta não pode ir em slot de acessório');
+
+        // Act & Assert: swap direto da paleta devolve arma anterior para a maleta
+        const swapSword = ctrl.equipNewItem('machado_batalha', 'mainHand');
+        assert.ok(swapSword.ok && swapSword.swappedItem.name === 'Espada Longa', 'Swap devolve arma anterior para a maleta');
+        assert.strictEqual(ctrl.getInventory().items.length, 1, 'Espada Longa anterior voltou para a maleta');
+
+        // Act & Assert: rollback quando maleta está cheia no swap de equipNewItem
+        ctrl.autoPlaceItem('armadura_placas'); // 3x4 = 12
+        const filler = ctrl.createAndPlaceCustomItem({ name: 'Cota Extra', category: 'Armaduras', w: 3, h: 3 }, true); // 3x3 = 9 (21 + 4 da espada = 25? Não: 6x4=24, espada 1x4=4 -> restam 20; 12+9=21, só cabe 3x2/1x4).
+        // Preencher os 20 espaços restantes: armadura_placas (12) + escudo (não, 2x espada_longa 1x4=8 => 4+12+8=24 células lotadas!)
+        ctrl.autoPlaceItem('espada_longa');
+        ctrl.autoPlaceItem('espada_longa');
+        assert.strictEqual(filler.placed, false, 'Maleta 6x4 lotada com Espada + Armadura + 2 Espadas');
+        const blockedSwap = ctrl.equipNewItem('adaga_aco', 'mainHand');
+        assert.strictEqual(blockedSwap.ok, false, 'equipNewItem cancela swap se arma anterior não couber na maleta');
+        assert.strictEqual(ctrl.getEquippedSlots().mainHand.name, 'Machado de Batalha', 'Arma original mantida após rollback');
+
+        // Assert: drag-and-drop robusto no formV6.html
+        const formHtml = fs.readFileSync(FORM_V6_PATH, 'utf-8');
+        assert.ok(formHtml.includes("card.addEventListener('dragenter'"), 'Slots corporais devem escutar dragenter');
+        assert.ok(formHtml.includes("dropEffect = 'move'"), 'Slots corporais devem definir dropEffect = move');
+        assert.ok(formHtml.includes('ctrl.equipNewItem'), 'Slots corporais devem aceitar itens arrastados direto da paleta');
+    });
 });
