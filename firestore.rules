@@ -19,6 +19,12 @@ service cloud.firestore {
       allow write: if true;
     }
 
+    // Estado compartilhado do Computador de Kuar-Tor (Sombra OS)
+    match /sombra_os/{docId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
     match /map_pins/{pinId} {
       allow read, write: if request.auth != null;
     }

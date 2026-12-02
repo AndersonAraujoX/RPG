@@ -268,6 +268,34 @@
     });
 
     /**
+     * Sanitiza campos compartilhados do estado do Sombra OS.
+     * @param {Object} raw
+     * @param {Object} [fallback]
+     * @returns {{ protocoloFantasmaActive: boolean, decryptedFiles: string[], restoredFragments: string[] }}
+     */
+    function sanitizeSharedFields(raw, fallback) {
+        const validEncryptedNames = Object.keys(ENCRYPTED_FILES);
+        const validFragments = Object.keys(FRAGMENT_DEFINITIONS);
+        const base = fallback || {
+            protocoloFantasmaActive: true,
+            decryptedFiles: [],
+            restoredFragments: []
+        };
+
+        return {
+            protocoloFantasmaActive: typeof raw.protocoloFantasmaActive === 'boolean'
+                ? raw.protocoloFantasmaActive
+                : base.protocoloFantasmaActive,
+            decryptedFiles: Array.isArray(raw.decryptedFiles)
+                ? [...new Set(raw.decryptedFiles.filter(f => validEncryptedNames.includes(f)))]
+                : [...base.decryptedFiles],
+            restoredFragments: Array.isArray(raw.restoredFragments)
+                ? [...new Set(raw.restoredFragments.filter(f => validFragments.includes(f)))]
+                : [...base.restoredFragments]
+        };
+    }
+
+    /**
      * Calcula o maior prefixo comum de uma lista de strings.
      * @param {string[]} items
      * @returns {string}
@@ -353,19 +381,12 @@
                     return defaults;
                 }
 
-                const validEncryptedNames = Object.keys(ENCRYPTED_FILES);
-                const validFragments = Object.keys(FRAGMENT_DEFINITIONS);
+                const shared = sanitizeSharedFields(parsed, defaults);
 
                 return {
-                    protocoloFantasmaActive: typeof parsed.protocoloFantasmaActive === 'boolean'
-                        ? parsed.protocoloFantasmaActive
-                        : true,
-                    decryptedFiles: Array.isArray(parsed.decryptedFiles)
-                        ? [...new Set(parsed.decryptedFiles.filter(f => validEncryptedNames.includes(f)))]
-                        : [],
-                    restoredFragments: Array.isArray(parsed.restoredFragments)
-                        ? [...new Set(parsed.restoredFragments.filter(f => validFragments.includes(f)))]
-                        : [],
+                    protocoloFantasmaActive: shared.protocoloFantasmaActive,
+                    decryptedFiles: shared.decryptedFiles,
+                    restoredFragments: shared.restoredFragments,
                     commandHistory: Array.isArray(parsed.commandHistory)
                         ? parsed.commandHistory.filter(c => typeof c === 'string' && c.trim() !== '').slice(-MAX_HISTORY_ENTRIES)
                         : []
@@ -422,6 +443,74 @@
             } catch (_err) {
                 return [];
             }
+        }
+
+        /**
+         * Retorna apenas os campos compartilhados entre todos os jogadores.
+         */
+        getSharedState() {
+            return {
+                protocoloFantasmaActive: this.state.protocoloFantasmaActive,
+                decryptedFiles: [...this.state.decryptedFiles],
+                restoredFragments: [...this.state.restoredFragments]
+            };
+        }
+
+        /**
+         * Aplica uma atualização remota recebida de outro jogador, preservando
+         * o histórico local de comandos. Retorna resumo legível das mudanças.
+         * @param {Object} remoteState
+         * @returns {{ changed: boolean, diff: string[] }}
+         */
+        applyRemoteState(remoteState) {
+            if (!remoteState || typeof remoteState !== 'object' || Array.isArray(remoteState)) {
+                return { changed: false, diff: [] };
+            }
+
+            const prev = this.getSharedState();
+            const next = sanitizeSharedFields(remoteState, prev);
+            const diff = [];
+
+            if (next.protocoloFantasmaActive !== prev.protocoloFantasmaActive) {
+                diff.push(
+                    next.protocoloFantasmaActive
+                        ? 'Protocolo Fantasma reativado (acesso restrito).'
+                        : 'Protocolo Fantasma DESATIVADO remotamente — Rede S.O.M.B.R.A. ativa!'
+                );
+            }
+
+            next.decryptedFiles.forEach(fileKey => {
+                if (!prev.decryptedFiles.includes(fileKey)) {
+                    diff.push(`Arquivo descriptografado: ${ENCRYPTED_FILES[fileKey].decryptedName}`);
+                }
+            });
+            if (prev.decryptedFiles.some(fileKey => !next.decryptedFiles.includes(fileKey))) {
+                diff.push('Arquivos criptografados restaurados ao estado inicial.');
+            }
+
+            next.restoredFragments.forEach(fragKey => {
+                if (!prev.restoredFragments.includes(fragKey)) {
+                    diff.push(`Fragmento restaurado: ${FRAGMENT_DEFINITIONS[fragKey].label}`);
+                }
+            });
+            if (next.restoredFragments.length === Object.keys(FRAGMENT_DEFINITIONS).length
+                && prev.restoredFragments.length < Object.keys(FRAGMENT_DEFINITIONS).length) {
+                diff.push(`>>> NÚCLEO DE MEMÓRIA 100% RECONSTRUÍDO! (${FINAL_DOSSIER_FILENAME} disponível) <<<`);
+            }
+            if (prev.restoredFragments.some(fragKey => !next.restoredFragments.includes(fragKey))) {
+                diff.push('Fragmentos do núcleo reiniciados.');
+            }
+
+            if (diff.length === 0) {
+                return { changed: false, diff: [] };
+            }
+
+            this.state.protocoloFantasmaActive = next.protocoloFantasmaActive;
+            this.state.decryptedFiles = next.decryptedFiles;
+            this.state.restoredFragments = next.restoredFragments;
+            this._saveState();
+
+            return { changed: true, diff };
         }
 
         /**
@@ -783,7 +872,8 @@
                 command: 'decrypt',
                 text: `Arquivo '${fileKey}' descriptografado com sucesso como '${encryptedMeta.decryptedName}'.`,
                 tone: 'success',
-                action: null
+                action: null,
+                mutatedState: true
             };
         }
 
@@ -859,7 +949,8 @@
                     'Novos arquivos desbloqueados: diretiva_diretor.txt, relatorio_nexo.txt'
                 ].join('\n'),
                 tone: 'success',
-                action: null
+                action: null,
+                mutatedState: true
             };
         }
 
@@ -928,7 +1019,8 @@
                 command: 'restaurar',
                 text: lines.join('\n'),
                 tone: 'success',
-                action: null
+                action: null,
+                mutatedState: true
             };
         }
 
@@ -1028,7 +1120,8 @@
                 command: 'reset',
                 text: 'Sombra OS reiniciado para o estado inicial. Protocolo Fantasma reativado.',
                 tone: 'warning',
-                action: 'reset'
+                action: 'reset',
+                mutatedState: true
             };
         }
     }

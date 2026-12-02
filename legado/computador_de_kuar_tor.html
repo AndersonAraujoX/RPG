@@ -118,6 +118,18 @@
             background: rgba(6, 78, 59, 0.35);
         }
 
+        .status-badge--sync-online {
+            color: #67e8f9;
+            border-color: rgba(34, 211, 238, 0.6);
+            background: rgba(8, 51, 68, 0.45);
+        }
+
+        .status-badge--sync-offline {
+            color: #94a3b8;
+            border-color: rgba(100, 116, 139, 0.55);
+            background: rgba(30, 41, 59, 0.45);
+        }
+
         @media (prefers-reduced-motion: reduce) {
             .animate-ping {
                 animation: none !important;
@@ -138,6 +150,9 @@
         <div class="flex flex-wrap items-center gap-2">
             <span id="protocolStatusBadge" class="status-badge status-badge--ghost">
                 PROTOCOLO FANTASMA: ATIVO
+            </span>
+            <span id="syncStatusBadge" class="status-badge status-badge--ghost">
+                SYNC: CONECTANDO...
             </span>
             <span id="coreIntegrityBadge" class="text-[11px] text-cyan-400 font-mono hidden sm:inline">
                 NÚCLEO: 0/3
@@ -179,6 +194,10 @@
         </div>
     </main>
 
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="../src/core/firebase-config.js"></script>
+    <script src="../src/modules/sombra-os-sync.js"></script>
     <script src="../src/core/audio-sfx-engine.js"></script>
     <script src="../src/core/sombra-os-engine.js"></script>
     <script>
@@ -191,12 +210,29 @@
             const promptEl = document.getElementById('promptSymbol');
             const quickBarEl = document.getElementById('quickCommandsBar');
             const protocolBadgeEl = document.getElementById('protocolStatusBadge');
+            const syncBadgeEl = document.getElementById('syncStatusBadge');
             const coreBadgeEl = document.getElementById('coreIntegrityBadge');
             const statusDotEl = document.getElementById('statusDot');
             const audioToggleBtn = document.getElementById('audioToggleBtn');
 
             const engine = new window.SombraOsEngine();
             const sfx = window.AudioSfxEngine || null;
+            const clientId = 'sombra_' + Math.random().toString(36).slice(2, 10);
+            let syncRepo = null;
+
+            function setSyncBadge(mode) {
+                if (!syncBadgeEl) return;
+                if (mode === 'online') {
+                    syncBadgeEl.textContent = 'SYNC: ONLINE (GRUPO)';
+                    syncBadgeEl.className = 'status-badge status-badge--sync-online';
+                } else if (mode === 'offline') {
+                    syncBadgeEl.textContent = 'SYNC: LOCAL (OFFLINE)';
+                    syncBadgeEl.className = 'status-badge status-badge--sync-offline';
+                } else {
+                    syncBadgeEl.textContent = 'SYNC: CONECTANDO...';
+                    syncBadgeEl.className = 'status-badge status-badge--ghost';
+                }
+            }
 
             function updateStatusIndicators() {
                 const state = engine.getState();
@@ -310,6 +346,15 @@
 
                 updateStatusIndicators();
                 playResultSfx(result);
+
+                if (result.mutatedState && syncRepo) {
+                    syncRepo.saveSharedState(engine.getSharedState(), {
+                        updatedBy: clientId,
+                        lastEvent: raw
+                    }).catch(() => {
+                        setSyncBadge('offline');
+                    });
+                }
             };
 
             function submitInput() {
@@ -363,9 +408,42 @@
                 inputEl.focus();
             });
 
+            function initRealtimeSync() {
+                if (typeof firebase === 'undefined' || typeof firebase.firestore !== 'function' || typeof window.SombraOsSync === 'undefined') {
+                    setSyncBadge('offline');
+                    return;
+                }
+                try {
+                    const db = firebase.firestore();
+                    syncRepo = window.SombraOsSync.createSombraSyncRepository(db);
+                    syncRepo.subscribe(
+                        (remoteState, meta) => {
+                            setSyncBadge('online');
+                            if (!meta || !meta.exists) return;
+
+                            const syncRes = engine.applyRemoteState(remoteState);
+                            updateStatusIndicators();
+
+                            if (syncRes.changed && meta.updatedBy !== clientId) {
+                                appendOutputLine(`[SINCRONIZAÇÃO REMOTA]\n${syncRes.diff.join('\n')}`, 'warning');
+                                if (sfx && typeof sfx.playConditionToggle === 'function') {
+                                    try { sfx.playConditionToggle(); } catch (_e) {}
+                                }
+                            }
+                        },
+                        () => {
+                            setSyncBadge('offline');
+                        }
+                    );
+                } catch (_err) {
+                    setSyncBadge('offline');
+                }
+            }
+
             renderQuickCommands();
             renderBoot();
             updateAudioButtonLabel();
+            initRealtimeSync();
             inputEl.focus();
         })();
     </script>
