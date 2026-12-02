@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Salão dos Vínculos do Nexo — forje laços entre heróis, NPCs e facções e junte vínculos mútuos em Ações Combinadas (+2d6).">
+    <title>Salão dos Vínculos — Nexo do Paradoxo</title>
+    <link rel="stylesheet" href="tailwind.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --black: #0B0C10; --cyan: #66FCF1; --slate: #1F2833; --silver: #C5C6C7; --amber: #F59E0B; }
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; padding: 2rem; background: var(--black); color: var(--silver); font-family: 'Inter', sans-serif; }
+        .font-cinzel { font-family: 'Cinzel', serif; }
+        .container { max-width: 80rem; margin: 0 auto; }
+        header.top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap; }
+        header.top h1 { margin: 0; text-align: center; font-size: 2.3rem; color: var(--cyan); letter-spacing: .08em; text-shadow: 0 0 10px rgba(102,252,241,.4); }
+        header.top p { margin: .35rem 0 0; text-align: center; font-size: .95rem; }
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; border: 0; cursor: pointer; font-weight: 700; padding: .5rem 1rem; border-radius: .55rem; text-decoration: none; transition: all .2s ease; font-size: .85rem; }
+        .btn-primary { background: var(--cyan); color: var(--black); }
+        .btn-primary:hover { background: #45EBE0; transform: translateY(-1px); }
+        .btn-secondary { background: var(--slate); border: 1px solid var(--cyan); color: var(--cyan); }
+        .btn-secondary:hover { background: rgba(102,252,241,.12); }
+        .btn-amber { background: rgba(245,158,11,.18); border: 1px solid var(--amber); color: #FDE68A; }
+        .btn-amber:hover { background: rgba(245,158,11,.32); }
+        .btn-danger { background: rgba(220,38,38,.2); border: 1px solid #ef4444; color: #fca5a5; }
+        .btn-danger:hover { background: rgba(220,38,38,.35); }
+        .panel { background: rgba(31,40,51,.88); border: 1px solid rgba(75,85,99,.8); border-radius: .75rem; padding: 1.25rem; margin-bottom: 1.5rem; }
+        .panel-title { margin: 0 0 .9rem; color: var(--cyan); font-size: 1.2rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+        .form-grid { display: grid; gap: .85rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+        label { display: block; font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: #9ca3af; margin-bottom: .3rem; font-weight: 600; }
+        input[type=text], select { width: 100%; background: #111827; border: 1px solid #374151; color: #f3f4f6; border-radius: .5rem; padding: .55rem .75rem; font-size: .9rem; }
+        input[type=text]:focus, select:focus { outline: none; border-color: var(--cyan); }
+        .cards-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
+        .v-card { background: rgba(17,24,39,.85); border: 1px solid #374151; border-radius: .7rem; padding: 1rem; display: flex; flex-direction: column; gap: .6rem; }
+        .v-card.rompido { border-color: #ef4444; background: rgba(69,10,10,.35); }
+        .v-card.queimado { opacity: .6; border-style: dashed; border-color: #6b7280; }
+        .badge { display: inline-block; padding: .15rem .55rem; border-radius: 9999px; font-size: .72rem; font-weight: 700; font-family: monospace; }
+        .badge-ativo { background: rgba(16,185,129,.2); color: #6ee7b7; border: 1px solid rgba(16,185,129,.4); }
+        .badge-rompido { background: rgba(239,68,68,.2); color: #fca5a5; border: 1px solid rgba(239,68,68,.4); }
+        .badge-queimado { background: rgba(107,114,128,.25); color: #d1d5db; border: 1px solid rgba(107,114,128,.5); }
+        .progress-track { width: 100%; height: .45rem; background: #1f2937; border-radius: 9999px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #06b6d4, #66FCF1); transition: width .25s ease; }
+        .v-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .25rem; }
+        .mutuo-item { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; padding: .85rem 1rem; background: rgba(17,24,39,.85); border: 1px solid rgba(102,252,241,.35); border-radius: .6rem; margin-bottom: .75rem; }
+        #juntar-resultado { padding: .9rem 1rem; border-radius: .6rem; background: rgba(6,78,59,.35); border: 1px solid rgba(52,211,153,.5); color: #d1fae5; margin-top: .75rem; }
+        #form-erro { color: #f87171; font-size: .85rem; margin-top: .6rem; font-weight: 600; }
+        .hidden { display: none; }
+        #log-container { height: 11rem; overflow-y: auto; padding: 1rem; background: rgba(17,24,39,.7); border: 1px solid #374151; border-radius: .6rem; }
+        #log-container p { margin: 0 0 .45rem; font-size: .85rem; }
+        .log-info { color: #9ca3af; } .log-sucesso { color: #4ade80; } .log-erro { color: #f87171; } .log-aviso { color: #facc15; }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header class="top">
+            <a href="nexo.html" class="btn btn-primary" id="btn-voltar-nexo">&larr; Voltar ao Nexo</a>
+            <div>
+                <h1 class="font-cinzel">Salão dos Vínculos</h1>
+                <p>Forje laços de lealdade, rivalidade ou promessa e junte vínculos mútuos em Ações Combinadas (+2d6).</p>
+            </div>
+            <a href="../index.html" class="btn btn-secondary">Portal</a>
+        </header>
+
+        <!-- Seleção de Herói -->
+        <section class="panel" aria-labelledby="titulo-heroi">
+            <div class="panel-title">
+                <h2 id="titulo-heroi" class="font-cinzel" style="margin:0;font-size:1.15rem;">Herói Selecionado</h2>
+                <span id="contador-vinculos" class="badge badge-ativo">0 / 4 vínculos</span>
+            </div>
+            <div class="form-grid">
+                <div>
+                    <label for="select-heroi">Personagem de Origem</label>
+                    <select id="select-heroi"></select>
+                </div>
+                <div id="wrap-heroi-manual" class="hidden">
+                    <label for="input-heroi-manual">Nome do Herói Manual</label>
+                    <input type="text" id="input-heroi-manual" maxlength="60" placeholder="Ex: Kaelen, Lâmina Cinza">
+                </div>
+            </div>
+        </section>
+
+        <!-- Forjar Novo Vínculo -->
+        <section class="panel" aria-labelledby="titulo-forjar">
+            <div class="panel-title">
+                <h2 id="titulo-forjar" class="font-cinzel" style="margin:0;font-size:1.15rem;">Forjar Novo Vínculo</h2>
+            </div>
+            <form id="form-vinculo">
+                <div class="form-grid">
+                    <div>
+                        <label for="select-alvo">Alvo do Vínculo</label>
+                        <select id="select-alvo"></select>
+                    </div>
+                    <div id="wrap-alvo-custom">
+                        <label for="input-alvo-nome">Nome do Alvo (NPC / Facção / Outro)</label>
+                        <input type="text" id="input-alvo-nome" maxlength="60" placeholder="Ex: Rayluum ou Ordem da Chama">
+                    </div>
+                    <div id="wrap-alvo-tipo">
+                        <label for="select-alvo-tipo">Categoria do Alvo</label>
+                        <select id="select-alvo-tipo">
+                            <option value="npc">NPC</option>
+                            <option value="faccao">Facção</option>
+                            <option value="jogador">Jogador</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="select-tipo">Tipo de Vínculo</label>
+                        <select id="select-tipo">
+                            <option value="lealdade">Lealdade / Proteção (defensivo)</option>
+                            <option value="rivalidade">Rivalidade (superação)</option>
+                            <option value="divida">Dívida / Promessa (testes decisivos)</option>
+                            <option value="afeto">Afeto / Confiança (descanso)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="input-sentimento">Sentimento / Frase</label>
+                        <input type="text" id="input-sentimento" maxlength="80" placeholder="Ex: Jurei proteger sua retaguarda">
+                    </div>
+                </div>
+                <div style="margin-top:1rem;">
+                    <button type="submit" id="btn-forjar-vinculo" class="btn btn-primary">Forjar Vínculo</button>
+                </div>
+                <p id="form-erro" class="hidden" role="alert"></p>
+            </form>
+        </section>
+
+        <!-- Lista de Vínculos do Herói -->
+        <section class="panel" aria-labelledby="titulo-lista">
+            <div class="panel-title">
+                <h2 id="titulo-lista" class="font-cinzel" style="margin:0;font-size:1.15rem;">Vínculos do Herói</h2>
+            </div>
+            <div id="lista-vinculos" class="cards-grid"></div>
+        </section>
+
+        <!-- Painel Juntar Vínculos Mútuos -->
+        <section class="panel" id="painel-juntar" aria-labelledby="titulo-juntar">
+            <div class="panel-title">
+                <h2 id="titulo-juntar" class="font-cinzel" style="margin:0;font-size:1.15rem;">Juntar Vínculos Mútuos (Ações Combinadas)</h2>
+            </div>
+            <p style="margin:0 0 .9rem;font-size:.85rem;color:#9ca3af;">
+                Quando dois personagens possuem vínculos ativos um com o outro, junte os laços para calcular o bônus conjunto, sinergia de tipo e Ações Combinadas (+1d6 no Nível 3).
+            </p>
+            <div id="lista-mutuos"></div>
+            <div id="juntar-resultado" class="hidden" aria-live="polite"></div>
+        </section>
+
+        <!-- Registro de Atividades -->
+        <section class="panel" aria-labelledby="titulo-log">
+            <div class="panel-title">
+                <h2 id="titulo-log" class="font-cinzel" style="margin:0;font-size:1.15rem;">Registro do Salão</h2>
+            </div>
+            <div id="log-container"></div>
+        </section>
+    </div>
+
+    <script src="../src/modules/nexo-vinculos.js"></script>
+    <script>
+        (function () {
+            'use strict';
+            const NV = window.NexoVinculos;
+            const repo = NV.createVinculosRepository(window.localStorage);
+            const $ = id => document.getElementById(id);
+
+            let vinculos = repo.carregar();
+            let herois = [];
+
+            function carregarHeroisDoStorage() {
+                const lista = [];
+                const ids = new Set();
+
+                function addHeroi(id, nome) {
+                    const cleanId = String(id || '').trim();
+                    const cleanNome = String(nome || cleanId).trim();
+                    if (!cleanId || ids.has(cleanId)) return;
+                    ids.add(cleanId);
+                    lista.push({ id: cleanId, nome: cleanNome || cleanId });
+                }
+
+                try {
+                    const saved = JSON.parse(localStorage.getItem('kuar_tor_saved_sheets') || '{}');
+                    if (saved && typeof saved === 'object') {
+                        Object.keys(saved).forEach(k => {
+                            const entry = saved[k];
+                            if (!entry || typeof entry !== 'object') return;
+                            const id = entry.id || k;
+                            const nome = entry.name || (entry.sheetData && (entry.sheetData.charName || entry.sheetData.nome)) || id;
+                            addHeroi(id, nome);
+                        });
+                    }
+                } catch (e) { /* ignora storage malformado */ }
+
+                try {
+                    const vtt = JSON.parse(localStorage.getItem('kuartor_active_vtt_character') || 'null');
+                    if (vtt && typeof vtt === 'object') {
+                        const id = vtt.id || 'vtt_ativo';
+                        const nome = vtt.name || vtt.charName || vtt.nome || 'Herói Ativo (VTT)';
+                        addHeroi(id, nome);
+                    }
+                } catch (e) { /* ignora */ }
+
+                lista.push({ id: 'manual_heroi', nome: 'Herói Manual' });
+                return lista;
+            }
+
+            function adicionarLog(texto, tipo) {
+                const container = $('log-container');
+                const p = document.createElement('p');
+                p.className = 'log-' + (tipo || 'info');
+                p.textContent = '> ' + texto;
+                container.appendChild(p);
+                container.scrollTop = container.scrollHeight;
+            }
+
+            function exibirErroForm(mensagem) {
+                const el = $('form-erro');
+                if (!mensagem) {
+                    el.textContent = '';
+                    el.classList.add('hidden');
+                    return;
+                }
+                el.textContent = mensagem;
+                el.classList.remove('hidden');
+            }
+
+            function obterOrigemAtual() {
+                const selectHeroi = $('select-heroi');
+                const id = selectHeroi.value;
+                if (id === 'manual_heroi') {
+                    const manualNome = ($('input-heroi-manual').value || '').trim() || 'Herói Manual';
+                    return { id: 'manual_heroi', nome: manualNome };
+                }
+                const achado = herois.find(h => h.id === id);
+                return achado || { id: 'manual_heroi', nome: 'Herói Manual' };
+            }
+
+            function popularSelectHerois() {
+                const select = $('select-heroi');
+                const anterior = select.value;
+                select.replaceChildren();
+                herois.forEach(h => {
+                    const opt = document.createElement('option');
+                    opt.value = h.id;
+                    opt.textContent = h.nome;
+                    select.appendChild(opt);
+                });
+                if (anterior && herois.some(h => h.id === anterior)) {
+                    select.value = anterior;
+                }
+                const wrapManual = $('wrap-heroi-manual');
+                wrapManual.classList.toggle('hidden', select.value !== 'manual_heroi');
+            }
+
+            function popularSelectAlvos() {
+                const select = $('select-alvo');
+                const origem = obterOrigemAtual();
+                const anterior = select.value;
+                select.replaceChildren();
+
+                herois.filter(h => h.id !== origem.id).forEach(h => {
+                    const opt = document.createElement('option');
+                    opt.value = h.id;
+                    opt.textContent = `${h.nome} (Jogador)`;
+                    select.appendChild(opt);
+                });
+
+                const optCustom = document.createElement('option');
+                optCustom.value = '__custom__';
+                optCustom.textContent = 'NPC / Facção / Personalizado';
+                select.appendChild(optCustom);
+
+                if (anterior && Array.from(select.options).some(o => o.value === anterior)) {
+                    select.value = anterior;
+                }
+                atualizarVisibilidadeAlvoCustom();
+            }
+
+            function atualizarVisibilidadeAlvoCustom() {
+                const isCustom = $('select-alvo').value === '__custom__';
+                $('wrap-alvo-custom').classList.toggle('hidden', !isCustom);
+                $('wrap-alvo-tipo').classList.toggle('hidden', !isCustom);
+            }
+
+            function criarBotao(texto, classe, onClick) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn ' + classe;
+                btn.textContent = texto;
+                btn.addEventListener('click', onClick);
+                return btn;
+            }
+
+            function renderizarListaVinculos() {
+                const container = $('lista-vinculos');
+                container.replaceChildren();
+                const origem = obterOrigemAtual();
+                const meus = NV.vinculosDe(vinculos, origem.id);
+                const ativosCont = meus.filter(v => v.estado !== 'queimado').length;
+                $('contador-vinculos').textContent = `${ativosCont} / ${NV.MAX_VINCULOS} vínculos`;
+
+                if (meus.length === 0) {
+                    const vazio = document.createElement('p');
+                    vazio.style.color = '#9ca3af';
+                    vazio.style.margin = '0';
+                    vazio.textContent = 'Nenhum vínculo forjado para este herói ainda.';
+                    container.appendChild(vazio);
+                    return;
+                }
+
+                meus.forEach(v => {
+                    const card = document.createElement('article');
+                    card.className = 'v-card ' + (v.estado !== 'ativo' ? v.estado : '');
+
+                    const top = document.createElement('div');
+                    top.style.display = 'flex';
+                    top.style.justifyContent = 'space-between';
+                    top.style.alignItems = 'center';
+                    top.style.gap = '.5rem';
+
+                    const titulo = document.createElement('strong');
+                    titulo.className = 'font-cinzel';
+                    titulo.style.color = '#66FCF1';
+                    titulo.style.fontSize = '1.05rem';
+                    titulo.textContent = `${v.alvoNome} (${v.alvoTipo})`;
+
+                    const badge = document.createElement('span');
+                    badge.className = 'badge badge-' + v.estado;
+                    badge.textContent = v.estado.toUpperCase();
+
+                    top.appendChild(titulo);
+                    top.appendChild(badge);
+                    card.appendChild(top);
+
+                    const tipoInfo = NV.TIPOS[v.tipo];
+                    const meta = document.createElement('div');
+                    meta.style.fontSize = '.85rem';
+                    meta.textContent = `${tipoInfo ? tipoInfo.nome : v.tipo}${v.sentimento ? ' — "' + v.sentimento + '"' : ''}`;
+                    card.appendChild(meta);
+
+                    const nivelInfo = NV.NIVEIS[v.nivel] || NV.NIVEIS[1];
+                    const nivelEl = document.createElement('div');
+                    nivelEl.style.fontSize = '.82rem';
+                    nivelEl.style.color = '#fde68a';
+                    nivelEl.textContent = `Nível ${v.nivel} (${nivelInfo.nome}): ${nivelInfo.efeito}`;
+                    card.appendChild(nivelEl);
+
+                    const progLabel = document.createElement('div');
+                    progLabel.style.fontSize = '.75rem';
+                    progLabel.style.color = '#9ca3af';
+                    const proxMarco = v.nivel >= NV.NIVEL_MAX ? v.afinidade : (v.nivel * NV.PONTOS_POR_NIVEL);
+                    progLabel.textContent = `Afinidade: ${v.afinidade} / ${proxMarco}`;
+                    card.appendChild(progLabel);
+
+                    const track = document.createElement('div');
+                    track.className = 'progress-track';
+                    const fill = document.createElement('div');
+                    fill.className = 'progress-fill';
+                    const pct = v.nivel >= NV.NIVEL_MAX ? 100 : Math.min(100, Math.round(((v.afinidade % NV.PONTOS_POR_NIVEL) / NV.PONTOS_POR_NIVEL) * 100));
+                    fill.style.width = pct + '%';
+                    track.appendChild(fill);
+                    card.appendChild(track);
+
+                    const actions = document.createElement('div');
+                    actions.className = 'v-actions';
+
+                    if (v.estado === 'ativo') {
+                        actions.appendChild(criarBotao('+1 Cena Marcante', 'btn-secondary', () => {
+                            try {
+                                const res = NV.registrarCena(v, 1);
+                                vinculos = vinculos.map(item => item.id === v.id ? res.vinculo : item);
+                                salvarERenderizar();
+                                adicionarLog(
+                                    res.subiuNivel
+                                        ? `${v.origemNome} → ${v.alvoNome} subiu para o Nível ${res.vinculo.nivel}!`
+                                        : `Cena marcante registrada com ${v.alvoNome} (Afinidade ${res.vinculo.afinidade}).`,
+                                    'sucesso'
+                                );
+                            } catch (err) {
+                                adicionarLog(err.message, 'erro');
+                            }
+                        }));
+
+                        actions.appendChild(criarBotao('Usar Bônus', 'btn-amber', () => {
+                            const b = NV.calcularBonus(v);
+                            adicionarLog(
+                                `Bônus de ${v.origemNome} com ${v.alvoNome}: +${b.bonusTeste} teste, +${b.bonusDefesa} Defesa${b.bonusDano ? ', ' + b.bonusDano + ' efeito' : ''}.`,
+                                'aviso'
+                            );
+                        }));
+
+                        actions.appendChild(criarBotao('Romper', 'btn-danger', () => {
+                            try {
+                                const rompido = NV.romperVinculo(v);
+                                vinculos = vinculos.map(item => item.id === v.id ? rompido : item);
+                                salvarERenderizar();
+                                adicionarLog(`Vínculo entre ${v.origemNome} e ${v.alvoNome} foi ROMPIDO.`, 'aviso');
+                            } catch (err) {
+                                adicionarLog(err.message, 'erro');
+                            }
+                        }));
+                    }
+
+                    if (v.estado === 'rompido') {
+                        actions.appendChild(criarBotao('Queimar (Sucesso Automático)', 'btn-amber', () => {
+                            try {
+                                const res = NV.queimarVinculo(v);
+                                vinculos = vinculos.map(item => item.id === v.id ? res.vinculo : item);
+                                salvarERenderizar();
+                                adicionarLog(`Vínculo com ${v.alvoNome} QUEIMADO! Sucesso Automático concedido.`, 'aviso');
+                            } catch (err) {
+                                adicionarLog(err.message, 'erro');
+                            }
+                        }));
+                    }
+
+                    actions.appendChild(criarBotao('Remover', 'btn-secondary', () => {
+                        vinculos = NV.removerVinculo(vinculos, v.id);
+                        salvarERenderizar();
+                        adicionarLog(`Vínculo com ${v.alvoNome} removido.`, 'info');
+                    }));
+
+                    card.appendChild(actions);
+                    container.appendChild(card);
+                });
+            }
+
+            function renderizarMutuos() {
+                const container = $('lista-mutuos');
+                const resultadoEl = $('juntar-resultado');
+                container.replaceChildren();
+
+                const pares = NV.encontrarMutuos(vinculos);
+                if (pares.length === 0) {
+                    const p = document.createElement('p');
+                    p.style.color = '#9ca3af';
+                    p.style.margin = '0';
+                    p.textContent = 'Nenhum par de vínculos mútuos ativo encontrado ainda. Crie vínculos recíprocos entre dois heróis.';
+                    container.appendChild(p);
+                    return;
+                }
+
+                pares.forEach(({ a, b }) => {
+                    const row = document.createElement('div');
+                    row.className = 'mutuo-item';
+
+                    const info = document.createElement('div');
+                    const nomes = document.createElement('strong');
+                    nomes.style.color = '#66FCF1';
+                    nomes.textContent = `${a.origemNome} (Nv.${a.nivel}) ↔ ${b.origemNome} (Nv.${b.nivel})`;
+
+                    const detalhe = document.createElement('div');
+                    detalhe.style.fontSize = '.8rem';
+                    detalhe.style.color = '#9ca3af';
+                    detalhe.textContent = `${NV.TIPOS[a.tipo].nome} + ${NV.TIPOS[b.tipo].nome}`;
+
+                    info.appendChild(nomes);
+                    info.appendChild(detalhe);
+                    row.appendChild(info);
+
+                    row.appendChild(criarBotao('Juntar Vínculos', 'btn-primary', () => {
+                        try {
+                            const res = NV.juntarVinculos(a, b);
+                            resultadoEl.textContent = `${a.origemNome} ↔ ${b.origemNome}: ${res.descricao}`;
+                            resultadoEl.classList.remove('hidden');
+                            adicionarLog(`Junção ${a.origemNome} ↔ ${b.origemNome}: ${res.descricao}`, 'sucesso');
+                        } catch (err) {
+                            adicionarLog(err.message, 'erro');
+                        }
+                    }));
+
+                    container.appendChild(row);
+                });
+            }
+
+            function salvarERenderizar() {
+                repo.salvar(vinculos);
+                renderizarListaVinculos();
+                renderizarMutuos();
+            }
+
+            $('select-heroi').addEventListener('change', () => {
+                $('wrap-heroi-manual').classList.toggle('hidden', $('select-heroi').value !== 'manual_heroi');
+                popularSelectAlvos();
+                renderizarListaVinculos();
+            });
+
+            $('select-alvo').addEventListener('change', atualizarVisibilidadeAlvoCustom);
+
+            $('form-vinculo').addEventListener('submit', e => {
+                e.preventDefault();
+                exibirErroForm('');
+
+                const origem = obterOrigemAtual();
+                const alvoSel = $('select-alvo').value;
+                let alvoId = '';
+                let alvoNome = '';
+                let alvoTipo = 'jogador';
+
+                if (alvoSel === '__custom__') {
+                    alvoNome = $('input-alvo-nome').value;
+                    alvoTipo = $('select-alvo-tipo').value;
+                } else {
+                    const heroiAlvo = herois.find(h => h.id === alvoSel);
+                    alvoId = heroiAlvo ? heroiAlvo.id : '';
+                    alvoNome = heroiAlvo ? heroiAlvo.nome : '';
+                    alvoTipo = 'jogador';
+                }
+
+                try {
+                    const novo = NV.criarVinculo({
+                        origemId: origem.id,
+                        origemNome: origem.nome,
+                        alvoId,
+                        alvoNome,
+                        alvoTipo,
+                        tipo: $('select-tipo').value,
+                        sentimento: $('input-sentimento').value
+                    });
+                    vinculos = NV.adicionarVinculo(vinculos, novo);
+                    $('input-alvo-nome').value = '';
+                    $('input-sentimento').value = '';
+                    salvarERenderizar();
+                    adicionarLog(`Vínculo forjado: ${novo.origemNome} → ${novo.alvoNome} (${NV.TIPOS[novo.tipo].nome}).`, 'sucesso');
+                } catch (err) {
+                    exibirErroForm(err.message);
+                }
+            });
+
+            herois = carregarHeroisDoStorage();
+            popularSelectHerois();
+            popularSelectAlvos();
+            renderizarListaVinculos();
+            renderizarMutuos();
+            adicionarLog('Salão dos Vínculos pronto.', 'info');
+        })();
+    </script>
+</body>
+
+</html>
