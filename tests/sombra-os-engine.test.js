@@ -369,4 +369,22 @@ QUnit.module('SombraOsEngine — Motor Unificado S.O.M.B.R.A. (AAA)', function (
                 `${name} não deve usar propriedades DOM inseguras (innerHTML/outerHTML/insertAdjacentHTML/document.write)`);
         });
     });
+
+    QUnit.test('13. Sigla Oficial da S.O.M.B.R.A. no boot, protocolo e cabeçalho HTML (AAA)', function (assert) {
+        // Arrange
+        const sigla = 'Sistema Operacional de Monitoramento de Brechas e Registro de Anomalias';
+        const engine = new SombraOsEngine({ storage: createMockStorage() });
+        const publicHtml = fs.readFileSync(PUBLIC_TERMINAL_PATH, 'utf-8');
+        const legacyHtml = fs.readFileSync(LEGACY_TERMINAL_PATH, 'utf-8');
+
+        // Act
+        const boot = engine.getBootSequence().join('\n');
+        const fsVirtual = engine.getFilesystem();
+
+        // Assert
+        assert.ok(boot.includes(sigla), 'Boot da engine exibe a sigla oficial da S.O.M.B.R.A.');
+        assert.ok(fsVirtual['sombra_protocolo.txt'].includes(sigla), 'sombra_protocolo.txt exibe a sigla oficial');
+        assert.ok(publicHtml.includes(sigla), 'public/computador_de_kuar_tor.html exibe a sigla oficial no cabeçalho');
+        assert.ok(legacyHtml.includes(sigla), 'legado/computador_de_kuar_tor.html exibe a sigla oficial no cabeçalho');
+    });
 });

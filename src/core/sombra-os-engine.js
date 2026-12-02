@@ -45,9 +45,9 @@
         ].join('\n'),
 
         'sombra_protocolo.txt': [
-            'PROTOCOLO DE FUNDAÇÃO - S.O.M.B.R.A',
+            'PROTOCOLO DE FUNDAÇÃO - S.O.M.B.R.A.',
             '------------------------------------',
-            'NOME: Solução Organizacional para Monitoramento de Brechas e Recontenção de Anomalias (S.O.M.B.R.A)',
+            'NOME: Sistema Operacional de Monitoramento de Brechas e Registro de Anomalias (S.O.M.B.R.A.)',
             'FUNDADOR: O Inventor (Laplace Xang)',
             'LÍDER ORIGINAL: [DADOS CORROMPIDOS — PROTOCOLO FANTASMA]',
             'DIRETIVA PRIMÁRIA: Servir como uma força-tarefa oculta, operando fora da burocracia da Aliança de Extermínio e dos interesses políticos dos reinos financiadores.',
@@ -542,6 +542,7 @@
             const restoredCount = this.state.restoredFragments.length;
             const totalFragments = Object.keys(FRAGMENT_DEFINITIONS).length;
             const lines = [
+                'S.O.M.B.R.A. — Sistema Operacional de Monitoramento de Brechas e Registro de Anomalias',
                 'Inicializando Sombra OS v2.4 (Kernel Nexo-Unificado)...',
                 'Montando sistema de arquivos virtual... OK',
                 `Conectado à eco-frequência 432 MHz // Protocolo +2d6 ATIVO.`
