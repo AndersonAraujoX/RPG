@@ -12,10 +12,10 @@
                 extend: {
                     colors: {
                         rpg: {
-                            black: '#0B0C10',
-                            cyan: '#66FCF1',
-                            slate: '#1F2833',
-                            silver: '#C5C6C7',
+                            black: '#100B08',
+                            cyan: '#D4A553',
+                            slate: '#16110D',
+                            silver: '#F1E6D0',
                         }
                     }
                 }
@@ -269,11 +269,19 @@
             ? firebaseConfig
             : defaultFirebaseConfig;
 
-        if (!firebase.apps.length) {
-            firebase.initializeApp(activeCfg);
+        let db = null;
+        let auth = null;
+        try {
+            if (typeof firebase !== 'undefined' && firebase && typeof firebase.initializeApp === 'function') {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(activeCfg);
+                }
+                if (typeof firebase.firestore === 'function') db = firebase.firestore();
+                if (typeof firebase.auth === 'function') auth = firebase.auth();
+            }
+        } catch (err) {
+            console.warn('[legado/nexo] Firebase indisponível, operando em Modo Local:', err);
         }
-        const db = firebase.firestore();
-        const auth = firebase.auth();
     </script>
 </head>
 
@@ -548,8 +556,14 @@
 
             /** Alterna o bloqueio global de jogadores no Firestore */
             async function toggleBloqueioJogadores() {
+                const novoValor = !bloqueadoJogadores;
+                if (!db) {
+                    bloqueadoJogadores = novoValor;
+                    atualizarVisibilidadeBloqueio();
+                    adicionarLog(`Modo Local: acesso ${novoValor ? 'bloqueado' : 'liberado'} nesta sessão.`, novoValor ? 'aviso' : 'sucesso');
+                    return;
+                }
                 try {
-                    const novoValor = !bloqueadoJogadores;
                     await db.collection('nexo').doc('estado').set({
                         bloqueadoJogadores: novoValor,
                         updatedAt: new Date().toISOString(),
@@ -716,6 +730,10 @@
 
             /** Salva o estado de um cômodo no Firebase Firestore */
             async function saveComodoState(comodoId, disponivel) {
+                if (!db) {
+                    adicionarLog('Modo Local: alteração mantida apenas nesta sessão.', 'aviso');
+                    return;
+                }
                 try {
                     await db.collection('nexo').doc('estado').set({
                         comodos: {
@@ -732,6 +750,10 @@
 
             /** Sincroniza o estado dos cômodos do Firebase Firestore em tempo real */
             function syncComodosState() {
+                if (!db) {
+                    adicionarLog('Modo Local: Firebase indisponível, exibindo cômodos padrão.', 'aviso');
+                    return;
+                }
                 try {
                     db.collection('nexo').doc('estado').onSnapshot((doc) => {
                         if (doc && doc.exists) {

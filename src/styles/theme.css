@@ -36,6 +36,12 @@
     --rpg-amber:      var(--kt-gold);
     --rpg-red:        var(--kt-crimson);
 
+    /* Overrides das variáveis Tailwind pré-compiladas em public/tailwind.css */
+    --color-rpg-black:  var(--kt-hearth);
+    --color-rpg-cyan:   var(--kt-bronze);
+    --color-rpg-slate:  var(--kt-obsidian);
+    --color-rpg-silver: var(--kt-parchment);
+
     /* Tipografia de Grimório */
     --font-ornate:    'Cinzel Decorative', 'Cinzel', Georgia, serif;
     --font-display:   'Cinzel', Georgia, serif;

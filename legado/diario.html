@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="../public/tailwind.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600;700&family=Roboto+Slab:wght@400;700&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Cinzel+Decorative:wght@700;900&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600;700&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="../src/styles/theme.css">
     <style>
@@ -99,88 +99,139 @@
     <script src="firebase-config.js"></script>
 
     <script>
-        const db = firebase.firestore();
-        const auth = firebase.auth();
         const logsContainer = document.getElementById('logs-container');
         const authCheck = document.getElementById('auth-check');
         const saveBtn = document.getElementById('save-log-btn');
+        const firebaseOk = typeof firebase !== 'undefined' && firebase && Array.isArray(firebase.apps) && firebase.apps.length > 0;
+        const db = firebaseOk && typeof firebase.firestore === 'function' ? firebase.firestore() : null;
+        const auth = firebaseOk && typeof firebase.auth === 'function' ? firebase.auth() : null;
 
         let currentUserNickname = "Anônimo";
 
-        auth.onAuthStateChanged(async (user) => {
-            if (user) {
-                authCheck.classList.remove('hidden');
-                // Fetch nickname
-                try {
-                    const doc = await db.collection('users').doc(user.uid).get();
-                    if (doc.exists && doc.data().nickname) {
-                        currentUserNickname = doc.data().nickname;
+        function renderStatusMessage(text, extraClass) {
+            logsContainer.replaceChildren();
+            const p = document.createElement('p');
+            p.className = extraClass || 'text-center text-gray-400 italic py-10';
+            p.textContent = text;
+            logsContainer.appendChild(p);
+        }
+
+        function renderLogEntry(data) {
+            const date = data && data.timestamp && typeof data.timestamp.toDate === 'function'
+                ? data.timestamp.toDate().toLocaleDateString('pt-BR')
+                : 'Recentemente';
+
+            const logDiv = document.createElement('article');
+            logDiv.className = 'journal-card p-6 rounded-lg shadow-xl';
+
+            const header = document.createElement('div');
+            header.className = 'flex justify-between items-start mb-4 gap-3';
+
+            const titleEl = document.createElement('h3');
+            titleEl.className = 'text-2xl text-rpg-cyan';
+            titleEl.textContent = String((data && data.title) || 'Sem Título');
+
+            const dateEl = document.createElement('span');
+            dateEl.className = 'text-xs text-gray-400 font-bold shrink-0';
+            dateEl.textContent = date;
+
+            header.appendChild(titleEl);
+            header.appendChild(dateEl);
+
+            const contentEl = document.createElement('p');
+            contentEl.className = 'text-gray-200 leading-relaxed mb-4 whitespace-pre-wrap';
+            contentEl.textContent = String((data && data.content) || '');
+
+            const footer = document.createElement('div');
+            footer.className = 'text-sm text-rpg-silver';
+            const label = document.createElement('span');
+            label.className = 'text-gray-400';
+            label.textContent = 'Relatado por: ';
+            const authorEl = document.createElement('span');
+            authorEl.className = 'text-rpg-cyan font-bold';
+            authorEl.textContent = String((data && data.author) || 'Anônimo');
+            footer.appendChild(label);
+            footer.appendChild(authorEl);
+
+            logDiv.appendChild(header);
+            logDiv.appendChild(contentEl);
+            logDiv.appendChild(footer);
+            return logDiv;
+        }
+
+        if (!db || !auth) {
+            renderStatusMessage('Modo Offline: conexão com o Firebase indisponível no momento.');
+            if (saveBtn) saveBtn.disabled = true;
+        } else {
+            auth.onAuthStateChanged(async (user) => {
+                if (user) {
+                    authCheck.classList.remove('hidden');
+                    try {
+                        const doc = await db.collection('users').doc(user.uid).get();
+                        if (doc.exists && doc.data().nickname) {
+                            currentUserNickname = doc.data().nickname;
+                        }
+                    } catch (e) {
+                        console.log("Nickname fallback used");
                     }
-                } catch (e) {
-                    console.log("Nickname fallback used");
                 }
-            }
-        });
-
-        // Real-time listener for logs
-        db.collection('expedition_logs').orderBy('timestamp', 'desc')
-            .onSnapshot((snapshot) => {
-                logsContainer.innerHTML = '';
-                if (snapshot.empty) {
-                    logsContainer.innerHTML = '<p class="text-center text-gray-600 italic py-10">O diário está em branco. Comece a história.</p>';
-                }
-                snapshot.forEach(doc => {
-                    const data = doc.data();
-                    const date = data.timestamp ? data.timestamp.toDate().toLocaleDateString('pt-BR') : 'Recentemente';
-
-                    const logDiv = document.createElement('div');
-                    logDiv.className = 'journal-card p-6 rounded-lg shadow-xl';
-                    logDiv.innerHTML = `
-                        <div class="flex justify-between items-start mb-4">
-                            <h3 class="text-2xl text-rpg-cyan">${data.title}</h3>
-                            <span class="text-xs text-gray-500 font-bold">${date}</span>
-                        </div>
-                        <p class="text-gray-300 leading-relaxed mb-4 whitespace-pre-wrap">${data.content}</p>
-                        <div class="text-sm text-rpg-silver">
-                            <span class="text-gray-500">Relatado por:</span> <span class="text-rpg-cyan font-bold">${data.author}</span>
-                        </div>
-                    `;
-                    logsContainer.appendChild(logDiv);
-                });
             });
 
-        saveBtn.addEventListener('click', async () => {
-            const title = document.getElementById('log-title').value.trim();
-            const content = document.getElementById('log-content').value.trim();
-
-            if (!title || !content) {
-                alert("O título e o conteúdo são obrigatórios.");
-                return;
-            }
-
-            saveBtn.disabled = true;
-            saveBtn.innerText = "Selando...";
-
-            try {
-                await db.collection('expedition_logs').add({
-                    title: title,
-                    content: content,
-                    author: currentUserNickname,
-                    authorId: auth.currentUser.uid,
-                    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            // Real-time listener for logs (construção DOM segura sem XSS)
+            db.collection('expedition_logs').orderBy('timestamp', 'desc')
+                .onSnapshot((snapshot) => {
+                    logsContainer.replaceChildren();
+                    if (snapshot.empty) {
+                        renderStatusMessage('O diário está em branco. Comece a história.');
+                        return;
+                    }
+                    snapshot.forEach(doc => {
+                        logsContainer.appendChild(renderLogEntry(doc.data()));
+                    });
+                }, (err) => {
+                    console.warn('Erro ao ler expedition_logs:', err);
+                    renderStatusMessage('Não foi possível carregar os pergaminhos da nuvem. Verifique sua conexão ou permissões.');
                 });
 
-                document.getElementById('log-title').value = '';
-                document.getElementById('log-content').value = '';
-                alert("Registro arquivado com sucesso!");
-            } catch (err) {
-                console.error("Error saving log:", err);
-                alert("Erro ao salvar: " + err.message);
-            } finally {
-                saveBtn.disabled = false;
-                saveBtn.innerText = "Selar Registro no Arquivo";
+            if (saveBtn) {
+                saveBtn.addEventListener('click', async () => {
+                    if (!auth.currentUser) {
+                        alert("Faça login para selar registros no diário.");
+                        return;
+                    }
+                    const title = document.getElementById('log-title').value.trim();
+                    const content = document.getElementById('log-content').value.trim();
+
+                    if (!title || !content) {
+                        alert("O título e o conteúdo são obrigatórios.");
+                        return;
+                    }
+
+                    saveBtn.disabled = true;
+                    saveBtn.innerText = "Selando...";
+
+                    try {
+                        await db.collection('expedition_logs').add({
+                            title: title,
+                            content: content,
+                            author: currentUserNickname,
+                            authorId: auth.currentUser.uid,
+                            timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                        });
+
+                        document.getElementById('log-title').value = '';
+                        document.getElementById('log-content').value = '';
+                        alert("Registro arquivado com sucesso!");
+                    } catch (err) {
+                        console.error("Error saving log:", err);
+                        alert("Erro ao salvar: " + err.message);
+                    } finally {
+                        saveBtn.disabled = false;
+                        saveBtn.innerText = "Selar Registro no Arquivo";
+                    }
+                });
             }
-        });
+        }
     </script>
 </body>
 

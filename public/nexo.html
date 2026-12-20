@@ -160,9 +160,10 @@
     <script src="../src/modules/nexo-state.js"></script>
     <script>
         const ADMIN_PASSWORD = 'fungus';
-        const db = firebase.firestore();
-        const auth = firebase.auth();
-        const repo = NexoState.createNexoRepository(db);
+        const firebaseOk = typeof firebase !== 'undefined' && firebase && Array.isArray(firebase.apps) && firebase.apps.length > 0;
+        const db = firebaseOk && typeof firebase.firestore === 'function' ? firebase.firestore() : null;
+        const auth = firebaseOk && typeof firebase.auth === 'function' ? firebase.auth() : null;
+        const repo = db ? NexoState.createNexoRepository(db) : null;
 
         let comodos = NexoState.criarComodosPadrao();
         let isAdminMode = false;
@@ -268,8 +269,14 @@
         }
 
         async function toggleBloqueioJogadores() {
+            const novo = !bloqueadoJogadores;
+            if (!repo) {
+                bloqueadoJogadores = novo;
+                atualizarVisibilidadeBloqueio();
+                adicionarLog(`Modo Local: acesso ${novo ? 'bloqueado' : 'liberado'} nesta sessão.`, novo ? 'aviso' : 'sucesso');
+                return;
+            }
             try {
-                const novo = !bloqueadoJogadores;
                 await repo.setBloqueioJogadores(novo, currentUser && currentUser.uid);
                 bloqueadoJogadores = novo;
                 atualizarVisibilidadeBloqueio();
@@ -314,6 +321,12 @@
             const c = comodos.find(x => x.id === btn.dataset.comodoId);
             if (!c) return;
             const novo = !c.disponivel;
+            if (!repo) {
+                c.disponivel = novo;
+                renderizar();
+                adicionarLog(`Modo Local: "${c.nome}" ${novo ? 'liberado' : 'bloqueado'} nesta sessão.`, 'aviso');
+                return;
+            }
             try {
                 await repo.setComodo(c.id, novo, currentUser && currentUser.uid);
                 adicionarLog(`O cômodo "${c.nome}" foi ${novo ? 'liberado' : 'bloqueado'}.`, 'sucesso');
@@ -333,6 +346,13 @@
                 $('passwordModal').classList.remove('hidden');
                 $('passwordInput').focus();
             });
+
+            if (!repo) {
+                setStatus('Modo Local (Firebase indisponível): exibindo estado padrão.', false);
+                atualizarVisibilidadeBloqueio();
+                renderizar();
+                return;
+            }
 
             repo.subscribe(
                 (mapa, meta) => {
@@ -354,9 +374,11 @@
 
         renderizar();
         iniciar();
-        auth.onAuthStateChanged(user => {
-            currentUser = user;
-        });
+        if (auth) {
+            auth.onAuthStateChanged(user => {
+                currentUser = user;
+            });
+        }
     </script>
 </body>
 
