@@ -844,6 +844,7 @@
             <div class="flex gap-2 mb-4">
                 <button onclick="resetFog(true)" class="flex-1 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded text-xs text-gray-200">Ocultar Tudo</button>
                 <button onclick="resetFog(false)" class="flex-1 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded text-xs text-gray-200">Revelar Tudo</button>
+                <button id="btn-dynamic-vision" onclick="toggleDynamicVision()" class="flex-1 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded text-xs text-gray-200">Visão por Token: OFF</button>
             </div>
 
             <!-- Custom Token Creation -->
@@ -1558,6 +1559,32 @@
             if (hideAll) fogCtx.fillRect(0, 0, fogCanvas.width, fogCanvas.height);
         }
 
+        // Visão dinâmica: re-oculta tudo e revela ao redor de cada token aliado
+        let dynamicVision = false;
+        function applyTokenVision() {
+            if (!dynamicVision || typeof VttFogAoeEngine === 'undefined') return;
+            const list = Array.isArray(state.tokens) ? state.tokens : Object.values(state.tokens || {});
+            const reveals = VttFogAoeEngine.computeVisionReveals(list, { cellSize: state.gridSize });
+            resetFog(true);
+            fogCtx.globalCompositeOperation = 'destination-out';
+            reveals.forEach(r => {
+                const g = fogCtx.createRadialGradient(r.x, r.y, r.radius * 0.6, r.x, r.y, r.radius);
+                g.addColorStop(0, 'rgba(0,0,0,1)');
+                g.addColorStop(1, 'rgba(0,0,0,0)');
+                fogCtx.fillStyle = g;
+                fogCtx.beginPath();
+                fogCtx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+                fogCtx.fill();
+            });
+            fogCtx.globalCompositeOperation = 'source-over';
+        }
+        function toggleDynamicVision() {
+            dynamicVision = !dynamicVision;
+            const btn = document.getElementById('btn-dynamic-vision');
+            if (btn) btn.textContent = dynamicVision ? 'Visão por Token: ON' : 'Visão por Token: OFF';
+            if (dynamicVision) applyTokenVision(); else resetFog(false);
+        }
+
         function revealFogAt(screenX, screenY, radius) {
             const worldPos = screenToWorld(screenX, screenY);
             fogCtx.globalCompositeOperation = 'destination-out';
@@ -1681,6 +1708,7 @@
                 }
                 recordSnapshot('Mover Token');
                 broadcastP2P('TOKEN_MOVE', { id: token.id, x: token.x, y: token.y });
+                applyTokenVision();
             });
             el.oncontextmenu = (e) => {
                 e.preventDefault();

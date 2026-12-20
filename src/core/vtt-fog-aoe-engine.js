@@ -259,6 +259,42 @@
             return Array.from(cells);
         },
 
+
+        /**
+         * Calcula os círculos de visão (revelação de névoa) de cada token aliado.
+         * Tokens com `hidden`, `isEnemy` ou HP <= 0 não enxergam. Cada token pode definir
+         * `visionRadius` (em metros); caso contrário usa `defaultMeters`.
+         * @param {Array<Object>} tokens
+         * @param {Object} [opts]
+         * @param {number} [opts.defaultMeters=9]
+         * @param {number} [opts.cellSize=40]
+         * @param {number} [opts.metersPerCell=1.5]
+         * @returns {Array<{id:*, x:number, y:number, radius:number}>} círculos em pixels do mundo
+         */
+        computeVisionReveals(tokens = [], opts = {}) {
+            const defaultMeters = Number.isFinite(opts.defaultMeters) ? opts.defaultMeters : 9;
+            const cellSize = opts.cellSize > 0 ? opts.cellSize : this.DEFAULT_CELL_SIZE;
+            const metersPerCell = opts.metersPerCell > 0 ? opts.metersPerCell : 1.5;
+            const list = Array.isArray(tokens) ? tokens : Object.values(tokens || {});
+            const reveals = [];
+
+            list.forEach(tok => {
+                if (!tok || tok.hidden || tok.isEnemy || tok.type === 'enemy') return;
+                if (Number.isFinite(tok.hp) && tok.hp <= 0) return;
+                if (!Number.isFinite(tok.x) || !Number.isFinite(tok.y)) return;
+                const meters = Number.isFinite(tok.visionRadius) && tok.visionRadius > 0 ? tok.visionRadius : defaultMeters;
+                const half = (tok.size > 0 ? tok.size : cellSize) / 2;
+                reveals.push({
+                    id: tok.id,
+                    x: tok.x + half,
+                    y: tok.y + half,
+                    radius: (meters / metersPerCell) * cellSize
+                });
+            });
+
+            return reveals;
+        },
+
         /**
          * Identifica quais tokens estão posicionados dentro das células cobertas por um AoE.
          * @param {Array<Object>} tokens - Lista de tokens do VTT ({ id, name, x, y, ... }).

@@ -167,3 +167,38 @@ QUnit.module('VttFogAoeEngine — Névoa Dinâmica & Áreas de Efeito (AoE)', fu
         }), 'Nenhuma célula fora dos limites do grid foi gerada');
     });
 });
+
+QUnit.module('VttFogAoeEngine: Visão por Token (AAA)', function () {
+    const Engine = require('../src/core/vtt-fog-aoe-engine.js');
+
+    QUnit.test('Caminho Feliz: aliado revela círculo centrado com raio padrão em pixels', function (assert) {
+        // Arrange
+        const tokens = [{ id: 'a', x: 80, y: 120, size: 40 }];
+        // Act
+        const r = Engine.computeVisionReveals(tokens, { cellSize: 40, metersPerCell: 1.5, defaultMeters: 9 });
+        // Assert
+        assert.deepEqual(r, [{ id: 'a', x: 100, y: 140, radius: 240 }]);
+    });
+
+    QUnit.test('Caminho Feliz: visionRadius do token sobrescreve o padrão', function (assert) {
+        const r = Engine.computeVisionReveals([{ id: 'b', x: 0, y: 0, visionRadius: 3 }], { cellSize: 40 });
+        assert.strictEqual(r[0].radius, 80);
+    });
+
+    QUnit.test('Casos de Borda: inimigos, ocultos, mortos e coordenadas inválidas não enxergam', function (assert) {
+        const r = Engine.computeVisionReveals([
+            { id: 1, x: 0, y: 0, isEnemy: true },
+            { id: 2, x: 0, y: 0, hidden: true },
+            { id: 3, x: 0, y: 0, hp: 0 },
+            { id: 4, x: 'x', y: 0 },
+            null
+        ]);
+        assert.deepEqual(r, []);
+    });
+
+    QUnit.test('Tratamento de Exceções: entradas nulas/vazias retornam lista vazia e objeto de tokens é aceito', function (assert) {
+        assert.deepEqual(Engine.computeVisionReveals(), []);
+        assert.deepEqual(Engine.computeVisionReveals(null), []);
+        assert.strictEqual(Engine.computeVisionReveals({ z: { id: 'z', x: 1, y: 1 } }).length, 1);
+    });
+});
