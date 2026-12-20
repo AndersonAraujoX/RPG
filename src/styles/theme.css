@@ -1,65 +1,77 @@
 /* =============================================================
-   KUAR-TOR — Design System Unificado v3.0
-   Direção: "Grimório de Obsidiana & Ouro Arcano"
-   Baseado nas skills: fantasy, frontend-design e game-ui-ux
+   KUAR-TOR — Design System v4.0
+   Direção: "Códice de Obsidiana, Bronze & Lacre Carmesim"
+   Estética: Alta Fantasia Sombria (Grimório, Couro, Bronze e Ouro)
    Acessibilidade: WCAG 2.2 AA · Foco visível · Safe-area · 8pt grid
    ============================================================= */
 
 /* --- Tokens Semânticos (Fonte Única da Verdade) --- */
 :root {
-    /* Paleta Principal */
-    --kt-void:       #04070D;
-    --kt-obsidian:   #0C1322;
-    --kt-iron:       #182338;
-    --kt-border:     rgba(148, 163, 184, 0.24);
-    --kt-border-gold: rgba(253, 200, 0, 0.38);
-    --kt-primary:    #0250CC;
-    --kt-gold:       #FDC800;
-    --kt-gold-deep:  #D97706;
-    --kt-arcane:     #38E8DF;
-    --kt-parchment:  #E5E7EB;
-    --kt-muted:      #94A3B8;
-    --kt-success:    #16A34A;
-    --kt-warning:    #D97706;
-    --kt-danger:     #DC2626;
-    --kt-info:       #38E8DF;
+    /* Paleta Quente de Alta Fantasia Sombria */
+    --kt-void:        #04070D;
+    --kt-hearth:      #100B08;
+    --kt-obsidian:    #16110D;
+    --kt-iron:        #241B14;
+    --kt-bronze:      #D4A553;
+    --kt-gold:        #FDC800;
+    --kt-gold-deep:   #B45309;
+    --kt-crimson:     #991B1B;
+    --kt-primary:     #0250CC;
+    --kt-arcane:      #38E8DF;
+    --kt-parchment:   #F1E6D0;
+    --kt-muted:       #C2B39B;
+    --kt-border:      rgba(212, 165, 83, 0.28);
+    --kt-border-gold: rgba(253, 200, 0, 0.5);
+    --kt-success:     #16A34A;
+    --kt-warning:     #D97706;
+    --kt-danger:      #DC2626;
+    --kt-info:        #D4A553;
 
-    /* Aliases retrocompatíveis (páginas existentes) */
-    --rpg-black:     var(--kt-void);
-    --rpg-cyan:      var(--kt-arcane);
-    --rpg-slate:     var(--kt-obsidian);
-    --rpg-silver:    var(--kt-parchment);
-    --rpg-purple:    #c084fc;
-    --rpg-amber:     var(--kt-gold);
-    --rpg-red:       var(--kt-danger);
+    /* Aliases retrocompatíveis (transformam páginas antigas em Fantasia!) */
+    --rpg-black:      var(--kt-hearth);
+    --rpg-cyan:       var(--kt-bronze);
+    --rpg-slate:      var(--kt-obsidian);
+    --rpg-silver:     var(--kt-parchment);
+    --rpg-purple:     #c084fc;
+    --rpg-amber:      var(--kt-gold);
+    --rpg-red:        var(--kt-crimson);
 
-    /* Tipografia */
-    --font-display:  'Cinzel', Georgia, serif;
-    --font-body:     'Inter', system-ui, -apple-system, sans-serif;
-    --font-mono:     'IBM Plex Mono', 'JetBrains Mono', ui-monospace, monospace;
+    /* Tipografia de Grimório */
+    --font-ornate:    'Cinzel Decorative', 'Cinzel', Georgia, serif;
+    --font-display:   'Cinzel', Georgia, serif;
+    --font-body:      'Crimson Pro', Georgia, serif;
+    --font-mono:      'IBM Plex Mono', ui-monospace, monospace;
 
     /* Escala Tipográfica (12/14/16/20/24/32) */
-    --kt-text-xs:    0.75rem;
-    --kt-text-sm:    0.875rem;
-    --kt-text-base:  1rem;
-    --kt-text-lg:    1.25rem;
-    --kt-text-xl:    1.5rem;
-    --kt-text-2xl:   2rem;
+    --kt-text-xs:     0.75rem;
+    --kt-text-sm:     0.875rem;
+    --kt-text-base:   1rem;
+    --kt-text-lg:     1.25rem;
+    --kt-text-xl:     1.5rem;
+    --kt-text-2xl:    2rem;
 
     /* Grade Espacial 8pt */
-    --kt-space-1:    4px;
-    --kt-space-2:    8px;
-    --kt-space-3:    16px;
-    --kt-space-4:    24px;
-    --kt-space-5:    32px;
+    --kt-space-1:     4px;
+    --kt-space-2:     8px;
+    --kt-space-3:     16px;
+    --kt-space-4:     24px;
+    --kt-space-5:     32px;
 
-    /* Raios & Elevação */
-    --kt-radius-sm:  6px;
-    --kt-radius-md:  10px;
-    --kt-radius-lg:  16px;
-    --kt-shadow-card: inset 0 1px 0 rgba(253, 200, 0, 0.1), 0 14px 32px -12px rgba(0, 0, 0, 0.82);
-    --kt-shadow-hover: inset 0 1px 0 rgba(253, 200, 0, 0.2), 0 18px 36px -10px rgba(0, 0, 0, 0.92), 0 0 18px rgba(2, 80, 204, 0.22);
-    --kt-focus-ring: 0 0 0 4px rgba(253, 200, 0, 0.28);
+    /* Molduras & Elevação de Grimório */
+    --kt-radius-sm:   4px;
+    --kt-radius-md:   8px;
+    --kt-radius-lg:   12px;
+    --kt-shadow-card:
+        inset 0 0 0 3px rgba(10, 7, 5, 0.72),
+        inset 0 0 0 4px rgba(212, 165, 83, 0.16),
+        inset 0 1px 0 rgba(253, 200, 0, 0.14),
+        0 14px 34px -10px rgba(0, 0, 0, 0.88);
+    --kt-shadow-hover:
+        inset 0 0 0 3px rgba(10, 7, 5, 0.65),
+        inset 0 0 0 4px rgba(253, 200, 0, 0.28),
+        0 18px 40px -10px rgba(0, 0, 0, 0.94),
+        0 0 22px rgba(212, 165, 83, 0.18);
+    --kt-focus-ring:  0 0 0 4px rgba(253, 200, 0, 0.3);
 
     /* Safe-area (notches / barras móveis) */
     --kt-safe-top:    env(safe-area-inset-top, 0px);
@@ -68,13 +80,13 @@
     --kt-safe-left:   env(safe-area-inset-left, 0px);
 }
 
-/* --- Base & Safe-Area --- */
+/* --- Base, Textura de Pergaminho Escuro & Safe-Area --- */
 *, *::before, *::after {
     box-sizing: border-box;
 }
 
 html {
-    background-color: var(--kt-void);
+    background-color: var(--kt-hearth);
     color-scheme: dark;
     scroll-behavior: smooth;
 }
@@ -86,18 +98,28 @@ html:not(:has(body.vtt-fullscreen)) {
     padding-left: var(--kt-safe-left);
 }
 
-body {
+body:not(.crt-terminal) {
     font-family: var(--font-body);
-    background-color: var(--kt-void);
+    font-size: 16.5px;
+    background-color: var(--kt-hearth);
     background-image:
-        radial-gradient(ellipse 75% 45% at 50% -10%, rgba(2, 80, 204, 0.16) 0%, transparent 65%),
-        radial-gradient(ellipse 55% 35% at 50% 10%, rgba(253, 200, 0, 0.06) 0%, transparent 60%);
+        radial-gradient(ellipse 72% 42% at 50% -6%, rgba(217, 119, 6, 0.18) 0%, transparent 62%),
+        radial-gradient(ellipse 60% 45% at 50% 108%, rgba(153, 27, 27, 0.14) 0%, transparent 64%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
     background-attachment: fixed;
     color: var(--kt-parchment);
-    line-height: 1.6;
+    line-height: 1.55;
 }
 
-h1, h2, h3, .font-cinzel {
+body:not(.crt-terminal) h1 {
+    font-family: var(--font-ornate);
+    letter-spacing: 0.06em;
+}
+
+body:not(.crt-terminal) h2,
+body:not(.crt-terminal) h3,
+body:not(.crt-terminal) h4,
+.font-cinzel {
     font-family: var(--font-display);
 }
 
@@ -112,38 +134,88 @@ code, pre, kbd, .font-mono {
     box-shadow: var(--kt-focus-ring);
 }
 
-/* --- Scrollbars Temáticos --- */
+/* --- Scrollbars em Bronze Envelhecido --- */
 ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 9px;
+    height: 9px;
 }
 ::-webkit-scrollbar-track {
-    background: var(--kt-void);
+    background: var(--kt-hearth);
 }
 ::-webkit-scrollbar-thumb {
-    background: #24324a;
+    background: #463322;
     border-radius: 9999px;
-    border: 2px solid var(--kt-void);
+    border: 2px solid var(--kt-hearth);
 }
 ::-webkit-scrollbar-thumb:hover {
-    background: var(--kt-gold-deep);
+    background: var(--kt-bronze);
 }
 
-/* --- Superfícies & Cards Forjados --- */
+/* --- Divisor Ornamental de Grimório --- */
+.kt-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    width: min(100%, 420px);
+    margin: 10px auto 18px;
+    color: var(--kt-bronze);
+    font-size: 0.9rem;
+    line-height: 1;
+}
+.kt-divider::before,
+.kt-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(212, 165, 83, 0.72), transparent);
+}
+
+/* --- Superfícies de Grimório, Couro & Dupla Borda de Bronze --- */
 .glass-card,
-.glass-panel {
-    background: linear-gradient(155deg, rgba(12, 19, 34, 0.94) 0%, rgba(6, 10, 18, 0.97) 100%);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+.glass-panel,
+.main-container,
+.login-container {
+    position: relative;
+    background: linear-gradient(155deg, rgba(28, 21, 16, 0.95) 0%, rgba(14, 10, 7, 0.98) 100%);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     border: 1px solid var(--kt-border);
     box-shadow: var(--kt-shadow-card);
     border-radius: var(--kt-radius-lg);
 }
 
+.glass-panel::before,
+.glass-panel::after,
+.main-container::before,
+.main-container::after {
+    content: '';
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    pointer-events: none;
+    border-color: var(--kt-bronze);
+    opacity: 0.75;
+}
+.glass-panel::before,
+.main-container::before {
+    top: 6px;
+    left: 6px;
+    border-top: 2px solid;
+    border-left: 2px solid;
+}
+.glass-panel::after,
+.main-container::after {
+    bottom: 6px;
+    right: 6px;
+    border-bottom: 2px solid;
+    border-right: 2px solid;
+}
+
 .resource-card,
 .tome-card {
-    background: linear-gradient(150deg, rgba(16, 25, 44, 0.92) 0%, rgba(8, 12, 22, 0.97) 100%);
-    border: 1px solid var(--kt-border);
+    background: linear-gradient(155deg, rgba(32, 24, 18, 0.94) 0%, rgba(16, 11, 8, 0.98) 100%);
+    border: 1px solid rgba(212, 165, 83, 0.34);
     border-radius: var(--kt-radius-md);
     box-shadow: var(--kt-shadow-card);
     transition: border-color 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
@@ -156,7 +228,7 @@ code, pre, kbd, .font-mono {
     box-shadow: var(--kt-shadow-hover);
 }
 
-/* --- Botões com Estados Explícitos (default, hover, focus-visible, active, disabled) --- */
+/* --- Botões Forjados em Bronze, Ouro & Lacre Carmesim --- */
 .btn-rpg,
 .beveled-btn {
     display: inline-flex;
@@ -165,13 +237,16 @@ code, pre, kbd, .font-mono {
     gap: var(--kt-space-2);
     font-family: var(--font-display);
     font-weight: 700;
-    letter-spacing: 0.05em;
-    padding: 0.55rem 1.15rem;
+    letter-spacing: 0.06em;
+    padding: 0.55rem 1.2rem;
     border-radius: var(--kt-radius-sm);
-    border: 1px solid rgba(56, 232, 223, 0.55);
-    color: var(--kt-arcane);
-    background: linear-gradient(180deg, rgba(24, 35, 56, 0.95) 0%, rgba(12, 19, 34, 0.98) 100%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 12px rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(212, 165, 83, 0.65);
+    color: var(--kt-parchment);
+    background: linear-gradient(180deg, #2d2117 0%, #17100b 100%);
+    box-shadow:
+        inset 0 1px 0 rgba(253, 200, 0, 0.24),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.6),
+        0 4px 12px rgba(0, 0, 0, 0.55);
     cursor: pointer;
     transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
     text-decoration: none;
@@ -181,10 +256,10 @@ code, pre, kbd, .font-mono {
 .btn-rpg:hover,
 .beveled-btn:hover {
     border-color: var(--kt-gold);
-    color: var(--kt-void);
-    background: linear-gradient(180deg, var(--kt-gold) 0%, #e5b400 100%);
+    color: var(--kt-hearth);
+    background: linear-gradient(180deg, var(--kt-gold) 0%, var(--kt-bronze) 100%);
     transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(253, 200, 0, 0.25);
+    box-shadow: 0 6px 18px rgba(253, 200, 0, 0.26);
 }
 
 .btn-rpg:active,
@@ -201,47 +276,37 @@ code, pre, kbd, .font-mono {
     box-shadow: none;
 }
 
-.btn-rpg-primary {
-    background: linear-gradient(180deg, #0b63ee 0%, var(--kt-primary) 100%);
-    border-color: #3b82f6;
-    color: #FFFFFF;
-}
-
-.btn-rpg-primary:hover {
-    background: linear-gradient(180deg, #2563eb 0%, #0345b0 100%);
-    border-color: var(--kt-gold);
-    color: #FFFFFF;
-}
-
+.btn-rpg-primary,
 .btn-rpg-gold {
-    background: linear-gradient(180deg, var(--kt-gold) 0%, var(--kt-gold-deep) 100%);
+    background: linear-gradient(180deg, var(--kt-gold) 0%, var(--kt-bronze) 100%);
     border-color: #fef08a;
-    color: var(--kt-void);
+    color: var(--kt-hearth);
 }
 
+.btn-rpg-primary:hover,
 .btn-rpg-gold:hover {
     background: linear-gradient(180deg, #fde047 0%, var(--kt-gold) 100%);
-    color: var(--kt-void);
+    color: var(--kt-hearth);
 }
 
 .btn-rpg-danger {
-    border-color: rgba(220, 38, 38, 0.75);
-    color: #fca5a5;
-    background: linear-gradient(180deg, rgba(69, 10, 10, 0.85) 0%, rgba(35, 7, 7, 0.95) 100%);
+    border-color: rgba(185, 28, 28, 0.85);
+    color: #fecaca;
+    background: linear-gradient(180deg, #7f1d1d 0%, #450a0a 100%);
 }
 
 .btn-rpg-danger:hover {
-    background: var(--kt-danger);
+    background: linear-gradient(180deg, #b91c1c 0%, var(--kt-crimson) 100%);
     border-color: #fca5a5;
     color: #FFFFFF;
-    box-shadow: 0 0 14px rgba(220, 38, 38, 0.45);
+    box-shadow: 0 0 14px rgba(153, 27, 27, 0.55);
 }
 
-/* --- Inputs & Formulários --- */
+/* --- Inputs & Formulários em Couro Escuro --- */
 .form-input,
 .form-select {
-    background-color: var(--kt-void);
-    border: 1px solid #334155;
+    background-color: #0e0a07;
+    border: 1px solid rgba(212, 165, 83, 0.35);
     color: var(--kt-parchment);
     border-radius: var(--kt-radius-sm);
     padding: 0.55rem 0.75rem;
@@ -250,12 +315,12 @@ code, pre, kbd, .font-mono {
 }
 
 .form-input::placeholder {
-    color: #64748b;
+    color: #8f7e68;
 }
 
 .form-input:hover,
 .form-select:hover {
-    border-color: #64748b;
+    border-color: var(--kt-bronze);
 }
 
 .form-input:focus,
@@ -268,7 +333,7 @@ code, pre, kbd, .font-mono {
 .kt-hud-bar {
     height: 10px;
     border-radius: 9999px;
-    background: rgba(4, 7, 13, 0.85);
+    background: rgba(10, 7, 5, 0.9);
     border: 1px solid var(--kt-border);
     overflow: hidden;
 }
@@ -283,16 +348,14 @@ code, pre, kbd, .font-mono {
     font-size: var(--kt-text-xs);
     font-weight: 700;
     border: 1px solid var(--kt-border);
-    background: rgba(12, 19, 34, 0.9);
+    background: rgba(22, 17, 13, 0.92);
     color: var(--kt-parchment);
 }
 
 /* --- Glows Utilitários --- */
-.text-glow-cyan {
-    text-shadow: 0 0 12px rgba(56, 232, 223, 0.45);
-}
+.text-glow-cyan,
 .text-glow-gold {
-    text-shadow: 0 0 14px rgba(253, 200, 0, 0.45);
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85), 0 0 14px rgba(212, 165, 83, 0.45);
 }
 .text-glow-purple {
     text-shadow: 0 0 12px rgba(192, 132, 252, 0.45);

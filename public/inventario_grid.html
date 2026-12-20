@@ -6,16 +6,16 @@
     <title>Maleta Tática — Inventário em Grade · Kuar-Tor (+2d6)</title>
     <link rel="stylesheet" href="tailwind.css">
     <link rel="stylesheet" href="../src/styles/theme.css">
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Cinzel+Decorative:wght@700;900&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="../src/core/item-catalog-engine.js"></script>
     <script src="../src/core/grid-inventory-engine.js"></script>
     <style>
-        body { background:var(--kt-void); color:var(--kt-parchment); font-family:var(--font-body); }
+        body { background:var(--kt-hearth); color:var(--kt-parchment); font-family:var(--font-body); }
         .font-cinzel { font-family:var(--font-display); }
         :root { --cell: 48px; }
-        #case-grid { position:relative; display:grid; gap:2px; background:var(--kt-obsidian); padding:8px; border:2px solid var(--kt-border-gold); border-radius:var(--kt-radius-md); width:max-content; box-shadow:0 0 28px rgba(0,0,0,.78) inset, 0 12px 30px -12px rgba(0,0,0,.85); }
-        .cell { width:var(--cell); height:var(--cell); background:rgba(24,35,56,.62); border:1px solid rgba(148,163,184,.28); border-radius:3px; }
+        #case-grid { position:relative; display:grid; gap:2px; background:#1a120c; padding:10px; border:2px solid var(--kt-bronze); border-radius:var(--kt-radius-md); width:max-content; box-shadow:inset 0 0 0 3px rgba(10,7,5,.8), 0 0 28px rgba(0,0,0,.85) inset, 0 14px 32px -12px rgba(0,0,0,.9); }
+        .cell { width:var(--cell); height:var(--cell); background:rgba(36,27,20,.65); border:1px solid rgba(212,165,83,.22); border-radius:3px; }
         .cell.ok { background:rgba(22,163,74,.38); border-color:var(--kt-success); }
         .cell.bad { background:rgba(220,38,38,.38); border-color:var(--kt-danger); }
         .placed { position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; font-size:11px; line-height:1.15; padding:2px; cursor:grab; border:2px solid; border-radius:var(--kt-radius-sm); overflow:hidden; user-select:none; z-index:2; color:#f8fafc; }

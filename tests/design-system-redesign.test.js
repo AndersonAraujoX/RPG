@@ -70,17 +70,43 @@ QUnit.module('Design System Unificado: Grimório de Obsidiana & Ouro Arcano (AAA
         [
             '--kt-void',
             '--kt-obsidian',
+            '--kt-bronze',
+            '--kt-crimson',
             '--kt-gold',
             '--kt-primary',
             '--kt-arcane',
             '--kt-space-2',
+            'Cinzel Decorative',
+            'Crimson Pro',
             'IBM Plex Mono',
             'Cinzel',
+            '.kt-divider',
+            'body:not(.crt-terminal)',
             ':focus-visible',
             'prefers-reduced-motion',
             'safe-area-inset'
         ].forEach(token => {
             assert.ok(css.includes(token), `theme.css deve conter "${token}"`);
+        });
+        assert.strictEqual(T.TYPOGRAPHY.display, 'Cinzel Decorative', 'Display deve ser Cinzel Decorative');
+        assert.strictEqual(T.TYPOGRAPHY.body, 'Crimson Pro', 'Corpo deve ser Crimson Pro');
+    });
+
+    QUnit.test('6. Estética de Alta Fantasia: páginas principais carregam fontes de grimório', function (assert) {
+        // Arrange
+        const pages = [
+            'index.html',
+            'public/nexo.html',
+            'public/vinculos.html',
+            'public/inventario_grid.html',
+            'public/items.html'
+        ];
+
+        // Act & Assert
+        pages.forEach(rel => {
+            const html = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+            assert.ok(html.includes('Cinzel+Decorative'), `${rel} deve carregar Cinzel Decorative`);
+            assert.ok(html.includes('Crimson+Pro'), `${rel} deve carregar Crimson Pro`);
         });
     });
 

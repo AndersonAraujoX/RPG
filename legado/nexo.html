@@ -24,24 +24,23 @@
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Inter:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600;700&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Cinzel+Decorative:wght@700;900&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600;700&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="../src/styles/theme.css">
     <style>
         body {
-            font-family: 'Inter', sans-serif;
-            /* background handled by tailwind classes */
+            font-family: var(--font-body, 'Crimson Pro', Georgia, serif);
         }
 
         .font-cinzel {
-            font-family: 'Cinzel', serif;
+            font-family: var(--font-display, 'Cinzel', serif);
         }
 
         .card {
-            background-color: rgba(31, 40, 51, 0.9);
-            /* rpg-slate */
-            border: 1px solid rgba(75, 85, 99, 0.8);
-            backdrop-filter: blur(10px);
+            background: linear-gradient(155deg, rgba(32, 24, 18, 0.94) 0%, rgba(16, 11, 8, 0.98) 100%);
+            border: 1px solid rgba(212, 165, 83, 0.36);
+            box-shadow: inset 0 0 0 3px rgba(10, 7, 5, 0.72), 0 12px 28px -8px rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(8px);
             transition: all 0.3s ease;
             transform-style: preserve-3d;
         }

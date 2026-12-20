@@ -6,27 +6,21 @@
     <link rel="stylesheet" href="tailwind.css">
     <title>Portal da Campanha: Kuar-Tor</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600;700&family=Roboto+Slab:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Cinzel+Decorative:wght@700;900&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600;700&display=swap" rel="stylesheet">
     <!-- Design System Central -->
     <link rel="stylesheet" href="../src/styles/theme.css">
     <style>
         body {
-            font-family: 'Roboto Slab', serif;
-            background-image: url('https://images.unsplash.com/photo-1597873819455-90031846b6c3?q=80&w=2070&auto=format&fit=crop');
             background-size: cover;
             background-position: center;
             background-attachment: fixed;
         }
-        .main-container {
-            background-color: rgba(11, 12, 16, 0.95);
-            backdrop-filter: blur(8px);
-        }
-        h1, h2 { font-family: 'Cinzel', serif; }
+        h1, h2 { font-family: var(--font-display, 'Cinzel', serif); }
         .btn-theme {
             transition: all 0.2s ease-in-out;
-            font-family: 'Cinzel', serif;
+            font-family: var(--font-display, 'Cinzel', serif);
         }
-        .btn-theme:hover { transform: scale(1.05); }
+        .btn-theme:hover { transform: scale(1.03); }
     </style>
 </head>
 

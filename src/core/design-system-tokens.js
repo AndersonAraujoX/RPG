@@ -1,6 +1,6 @@
 /**
  * @file src/core/design-system-tokens.js
- * @description Tokens semânticos do Design System unificado "Grimório de Obsidiana & Ouro Arcano"
+ * @description Tokens semânticos do Design System unificado "Códice de Obsidiana, Bronze & Lacre Carmesim"
  * do Portal de Kuar-Tor, com utilitários puros de cálculo e validação de contraste WCAG 2.2 AA.
  * @module KuarTorDesignTokens
  */
@@ -18,13 +18,15 @@
 
     const COLORS = Object.freeze({
         void: '#04070D',
-        obsidian: '#0C1322',
-        iron: '#182338',
+        obsidian: '#16110D',
+        iron: '#241B14',
         primary: '#0250CC',
+        crimson: '#991B1B',
         secondary: '#FDC800',
+        bronze: '#D4A553',
         arcane: '#38E8DF',
-        parchment: '#E5E7EB',
-        muted: '#94A3B8',
+        parchment: '#F1E6D0',
+        muted: '#C2B39B',
         success: '#16A34A',
         warning: '#D97706',
         danger: '#DC2626',
@@ -32,8 +34,9 @@
     });
 
     const TYPOGRAPHY = Object.freeze({
-        display: 'Cinzel',
-        body: 'Inter',
+        display: 'Cinzel Decorative',
+        heading: 'Cinzel',
+        body: 'Crimson Pro',
         mono: 'IBM Plex Mono',
         scale: Object.freeze([12, 14, 16, 20, 24, 32])
     });
@@ -118,26 +121,28 @@
     }
 
     /**
-     * Valida os principais pares de texto/superfície do Design System de Kuar-Tor.
+     * Valida os principais pares de texto/superfície da paleta de Alta Fantasia Sombria.
      * @returns {{ valid: boolean, pairs: Array<{ name: string, fg: string, bg: string, ratio: number, threshold: number, pass: boolean }> }}
      */
     function validatePaletteContrast() {
         const checks = [
             { name: 'Pergaminho sobre Vazio', fg: COLORS.parchment, bg: COLORS.void, isLargeText: false },
-            { name: 'Pergaminho sobre Obsidiana', fg: COLORS.parchment, bg: COLORS.obsidian, isLargeText: false },
-            { name: 'Pergaminho sobre Ferro', fg: COLORS.parchment, bg: COLORS.iron, isLargeText: false },
+            { name: 'Pergaminho sobre Obsidiana Quente', fg: COLORS.parchment, bg: COLORS.obsidian, isLargeText: false },
+            { name: 'Pergaminho sobre Bronze/Ferro', fg: COLORS.parchment, bg: COLORS.iron, isLargeText: false },
             { name: 'Secundário sobre Vazio', fg: COLORS.muted, bg: COLORS.void, isLargeText: false },
-            { name: 'Secundário sobre Obsidiana', fg: COLORS.muted, bg: COLORS.obsidian, isLargeText: false },
-            { name: 'Secundário sobre Ferro', fg: COLORS.muted, bg: COLORS.iron, isLargeText: false },
+            { name: 'Secundário sobre Obsidiana Quente', fg: COLORS.muted, bg: COLORS.obsidian, isLargeText: false },
+            { name: 'Secundário sobre Bronze/Ferro', fg: COLORS.muted, bg: COLORS.iron, isLargeText: false },
             { name: 'Ouro sobre Vazio', fg: COLORS.secondary, bg: COLORS.void, isLargeText: false },
-            { name: 'Ouro sobre Obsidiana', fg: COLORS.secondary, bg: COLORS.obsidian, isLargeText: false },
-            { name: 'Éter Ciano sobre Vazio', fg: COLORS.arcane, bg: COLORS.void, isLargeText: false },
-            { name: 'Éter Ciano sobre Obsidiana', fg: COLORS.arcane, bg: COLORS.obsidian, isLargeText: false },
-            { name: 'Branco sobre Cobalto', fg: COLORS.white, bg: COLORS.primary, isLargeText: false },
+            { name: 'Ouro sobre Obsidiana Quente', fg: COLORS.secondary, bg: COLORS.obsidian, isLargeText: false },
+            { name: 'Bronze sobre Vazio', fg: COLORS.bronze, bg: COLORS.void, isLargeText: false },
+            { name: 'Bronze sobre Obsidiana Quente', fg: COLORS.bronze, bg: COLORS.obsidian, isLargeText: false },
+            { name: 'Éter Arcano sobre Obsidiana Quente', fg: COLORS.arcane, bg: COLORS.obsidian, isLargeText: false },
+            { name: 'Branco sobre Lacre Carmesim', fg: COLORS.white, bg: COLORS.crimson, isLargeText: false },
+            { name: 'Branco sobre Cobalto Real', fg: COLORS.white, bg: COLORS.primary, isLargeText: false },
             { name: 'Vazio sobre Ouro', fg: COLORS.void, bg: COLORS.secondary, isLargeText: false },
             { name: 'Branco sobre Perigo', fg: COLORS.white, bg: COLORS.danger, isLargeText: false },
-            { name: 'Sucesso sobre Obsidiana', fg: COLORS.success, bg: COLORS.obsidian, isLargeText: false },
-            { name: 'Aviso sobre Obsidiana', fg: COLORS.warning, bg: COLORS.obsidian, isLargeText: false }
+            { name: 'Sucesso sobre Obsidiana Quente', fg: COLORS.success, bg: COLORS.obsidian, isLargeText: false },
+            { name: 'Aviso sobre Obsidiana Quente', fg: COLORS.warning, bg: COLORS.obsidian, isLargeText: false }
         ];
 
         const pairs = checks.map(c => {
