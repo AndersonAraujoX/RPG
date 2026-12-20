@@ -187,6 +187,43 @@
                 customFusions: Array.isArray(customFusions) ? customFusions : [],
                 updatedAt: new Date().toISOString()
             };
+        },
+
+        /**
+         * Monta o documento do Salão dos Vínculos para sincronização no Firestore.
+         * @param {string} ownerUid
+         * @param {Array} [vinculos=[]]
+         * @returns {Object}
+         */
+        buildVinculosPayload(ownerUid, vinculos = []) {
+            return {
+                ownerUid: String(ownerUid || 'anon'),
+                vinculos: Array.isArray(vinculos) ? vinculos : [],
+                updatedAt: new Date().toISOString()
+            };
+        },
+
+        /**
+         * Monta o documento da Maleta Tática (inventário em grade) para sincronização no Firestore.
+         * @param {string} ownerUid
+         * @param {string} characterId
+         * @param {Object} gridState
+         * @returns {Object}
+         */
+        buildGridInventoryPayload(ownerUid, characterId, gridState) {
+            const cleanId = String(characterId || '').trim();
+            if (!cleanId) {
+                throw new Error('characterId é obrigatório para sincronizar a Maleta Tática.');
+            }
+            const state = (gridState && typeof gridState === 'object') ? gridState : {};
+            return {
+                ownerUid: String(ownerUid || 'anon'),
+                characterId: cleanId,
+                cols: Number.isInteger(state.cols) && state.cols > 0 ? state.cols : 8,
+                rows: Number.isInteger(state.rows) && state.rows > 0 ? state.rows : 5,
+                items: Array.isArray(state.items) ? state.items : [],
+                updatedAt: new Date().toISOString()
+            };
         }
     };
 

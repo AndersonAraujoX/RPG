@@ -64,7 +64,10 @@
                 <h1 class="font-cinzel">Salão dos Vínculos</h1>
                 <p>Forje laços de lealdade, rivalidade ou promessa e junte vínculos mútuos em Ações Combinadas (+2d6).</p>
             </div>
-            <a href="../index.html" class="btn btn-secondary">Portal</a>
+            <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;justify-content:center;">
+                <span id="sync-status" class="badge badge-ativo" aria-live="polite">Modo Local</span>
+                <a href="../index.html" class="btn btn-secondary">Portal</a>
+            </div>
         </header>
 
         <!-- Seleção de Herói -->
@@ -158,16 +161,106 @@
         </section>
     </div>
 
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    <script src="../src/core/firebase-config.js"></script>
+    <script src="../src/core/firebase-resilience.js"></script>
     <script src="../src/modules/nexo-vinculos.js"></script>
     <script>
         (function () {
             'use strict';
             const NV = window.NexoVinculos;
+            const FR = window.KuarTorFirebaseResilience;
             const repo = NV.createVinculosRepository(window.localStorage);
+            const offlineQueue = FR ? FR.createOfflineWriteQueue(window.localStorage, 'kuartor_vinculos_queue') : null;
+            const db = (window.KuarTorFirebase && window.KuarTorFirebase.isReady()) ? window.KuarTorFirebase.getFirestore() : null;
             const $ = id => document.getElementById(id);
 
             let vinculos = repo.carregar();
             let herois = [];
+            let ignoreNextSnapshot = false;
+
+            function atualizarStatusSync(texto, estado) {
+                const el = $('sync-status');
+                if (!el) return;
+                el.textContent = texto;
+                el.className = 'badge ' + (estado === 'erro' ? 'badge-rompido' : (estado === 'local' ? 'badge-queimado' : 'badge-ativo'));
+            }
+
+            async function gravarVinculosNaNuvem(lista) {
+                if (!db || !FR) return;
+                const { payload } = FR.sanitizePayloadForFirestore({
+                    vinculos: lista,
+                    updatedAt: new Date().toISOString()
+                });
+                const docRef = db.collection('vinculos').doc('mesa');
+                try {
+                    ignoreNextSnapshot = true;
+                    await FR.withRetry(() => docRef.set(payload, { merge: true }), { maxAttempts: 2, baseDelayMs: 250 });
+                    atualizarStatusSync('Firebase em Tempo Real', 'online');
+                } catch (err) {
+                    ignoreNextSnapshot = false;
+                    const info = FR.classifyFirebaseError(err);
+                    if (info.retryable && offlineQueue) {
+                        offlineQueue.enqueue({ collection: 'vinculos', docId: 'mesa', data: payload, merge: true });
+                        atualizarStatusSync('Offline (na fila)', 'local');
+                        adicionarLog('Alteração salva localmente e enfileirada para sincronizar quando voltar.', 'aviso');
+                    } else {
+                        atualizarStatusSync('Modo Local', 'local');
+                        adicionarLog(info.userMessage, 'aviso');
+                    }
+                }
+            }
+
+            function iniciarSincronizacaoFirebase() {
+                if (!db || !FR) {
+                    atualizarStatusSync('Modo Local', 'local');
+                    return;
+                }
+                if (offlineQueue && offlineQueue.size() > 0) {
+                    offlineQueue.flush(async item => {
+                        await db.collection(item.collection).doc(item.docId).set(item.data, { merge: item.merge });
+                    }).then(res => {
+                        if (res.flushed > 0) {
+                            adicionarLog(`${res.flushed} alteração(ões) pendente(s) sincronizada(s) com o Firebase.`, 'sucesso');
+                        }
+                    }).catch(() => {});
+                }
+                db.collection('vinculos').doc('mesa').onSnapshot(
+                    snap => {
+                        atualizarStatusSync('Firebase em Tempo Real', 'online');
+                        if (ignoreNextSnapshot) {
+                            ignoreNextSnapshot = false;
+                            return;
+                        }
+                        if (snap && snap.exists) {
+                            const data = snap.data();
+                            if (data && Array.isArray(data.vinculos)) {
+                                vinculos = data.vinculos;
+                                repo.salvar(vinculos);
+                                renderizarListaVinculos();
+                                renderizarMutuos();
+                            }
+                        }
+                    },
+                    err => {
+                        const info = FR.classifyFirebaseError(err);
+                        atualizarStatusSync('Modo Local', 'local');
+                        adicionarLog(info.userMessage, 'aviso');
+                    }
+                );
+                window.addEventListener('online', () => {
+                    if (!offlineQueue || offlineQueue.size() === 0) return;
+                    offlineQueue.flush(async item => {
+                        await db.collection(item.collection).doc(item.docId).set(item.data, { merge: item.merge });
+                    }).then(res => {
+                        if (res.flushed > 0) {
+                            atualizarStatusSync('Firebase em Tempo Real', 'online');
+                            adicionarLog(`Reconexão concluída: ${res.flushed} atualização(ões) enviada(s).`, 'sucesso');
+                        }
+                    }).catch(() => {});
+                });
+            }
 
             function carregarHeroisDoStorage() {
                 const lista = [];
@@ -480,6 +573,7 @@
                 repo.salvar(vinculos);
                 renderizarListaVinculos();
                 renderizarMutuos();
+                gravarVinculosNaNuvem(vinculos);
             }
 
             $('select-heroi').addEventListener('change', () => {
@@ -535,6 +629,7 @@
             popularSelectAlvos();
             renderizarListaVinculos();
             renderizarMutuos();
+            iniciarSincronizacaoFirebase();
             adicionarLog('Salão dos Vínculos pronto.', 'info');
         })();
     </script>

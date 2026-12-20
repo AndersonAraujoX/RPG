@@ -3,29 +3,71 @@
 // These must be in the global scope to be accessible from the HTML.
 // =================================================================================
 
+const AUTH_ERROR_MESSAGES = {
+    'auth/invalid-email': 'E-mail inválido. Verifique o formato informado.',
+    'auth/user-not-found': 'Nenhuma conta encontrada com este e-mail.',
+    'auth/wrong-password': 'Senha incorreta. Tente novamente.',
+    'auth/invalid-credential': 'E-mail ou senha inválidos.',
+    'auth/email-already-in-use': 'Este e-mail já está cadastrado.',
+    'auth/weak-password': 'Senha fraca: use pelo menos 6 caracteres.',
+    'auth/too-many-requests': 'Muitas tentativas seguidas. Aguarde alguns instantes e tente novamente.',
+    'auth/network-request-failed': 'Falha de rede. Verifique sua conexão com a internet.',
+    'auth/popup-blocked': 'O navegador bloqueou o pop-up de login. Redirecionando...',
+    'auth/popup-closed-by-user': 'A janela de login foi fechada antes da conclusão.',
+    'auth/cancelled-popup-request': 'Solicitação de login cancelada.'
+};
+
 /**
- * Initiates the Google Sign-In process.
+ * Traduz códigos de erro do Firebase Auth para mensagens amigáveis em português.
+ * @param {*} error
+ * @returns {string}
+ */
+function translateAuthError(error) {
+    if (!error) return 'Ocorreu um erro desconhecido na autenticação.';
+    const code = String(error.code || '');
+    if (AUTH_ERROR_MESSAGES[code]) return AUTH_ERROR_MESSAGES[code];
+    return error.message || 'Falha na autenticação.';
+}
+
+function showAuthFeedback(message, isError = true) {
+    const feedbackEl = typeof document !== 'undefined' ? document.getElementById('auth-feedback') : null;
+    if (feedbackEl) {
+        feedbackEl.textContent = message;
+        feedbackEl.classList.remove('hidden');
+        feedbackEl.setAttribute('data-state', isError ? 'error' : 'info');
+        return;
+    }
+    if (typeof alert === 'function') {
+        alert(message);
+    }
+}
+
+/**
+ * Initiates the Google Sign-In process (with redirect fallback if popup is blocked).
  */
 function signInWithGoogle() {
-    if (typeof firebase === 'undefined' || !firebase.apps.length) {
+    if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) {
         console.error("Firebase is not initialized. Cannot sign in with Google.");
-        alert("Erro de configuração: A conexão com os serviços de autenticação falhou.");
+        showAuthFeedback("Erro de configuração: A conexão com os serviços de autenticação falhou.");
         return;
     }
     const provider = new firebase.auth.GoogleAuthProvider();
     firebase.auth().signInWithPopup(provider)
-        .then((result) => {
+        .then(() => {
             window.location.href = window.location.pathname.includes('/public/') ? '../index.html' : 'index.html';
         })
         .catch((error) => {
             console.error("Google Sign-In Error:", error);
-            if (error.code === 'auth/popup-closed-by-user') {
-                alert("A janela de login foi fechada antes da conclusão.");
-            } else if (error.code === 'auth/cancelled-popup-request') {
-                console.log("Popup request cancelled.");
-            } else {
-                alert("Ocorreu um erro durante o login com o Google: " + error.message);
+            if (error && error.code === 'auth/popup-blocked' && typeof firebase.auth().signInWithRedirect === 'function') {
+                showAuthFeedback(translateAuthError(error), false);
+                firebase.auth().signInWithRedirect(provider);
+                return;
             }
+            if (error && error.code === 'auth/cancelled-popup-request') {
+                console.log("Popup request cancelled.");
+                return;
+            }
+            showAuthFeedback("Ocorreu um erro durante o login com o Google: " + translateAuthError(error));
         });
 }
 
@@ -51,7 +93,7 @@ function signOut() {
             })
             .catch((error) => {
                 console.error("Erro ao fazer logout:", error);
-                alert("Erro ao fazer logout: " + (error.message || error));
+                showAuthFeedback("Erro ao fazer logout: " + translateAuthError(error));
             });
     } else {
         console.warn("Firebase não inicializado para logout.");
@@ -140,52 +182,62 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     if (loginView) {
-        showSignupLink.addEventListener('click', (e) => {
-            e.preventDefault();
-            loginView.style.display = 'none';
-            signupView.style.display = 'block';
-        });
+        if (showSignupLink && signupView) {
+            showSignupLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                loginView.style.display = 'none';
+                signupView.style.display = 'block';
+            });
+        }
 
-        showLoginLink.addEventListener('click', (e) => {
-            e.preventDefault();
-            loginView.style.display = 'block';
-            signupView.style.display = 'none';
-        });
+        if (showLoginLink && signupView) {
+            showLoginLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                loginView.style.display = 'block';
+                signupView.style.display = 'none';
+            });
+        }
 
-        loginButton.addEventListener('click', () => {
-            const email = emailInput.value;
-            const password = passwordInput.value;
-            if (!email || !password) {
-                alert("Por favor, preencha o e-mail e a senha.");
-                return;
-            }
-            auth.signInWithEmailAndPassword(email, password)
-                .catch((error) => {
-                    console.error("Email Login Error:", error);
-                    alert("Falha no login: " + error.message);
-                });
-        });
+        if (loginButton && emailInput && passwordInput) {
+            loginButton.addEventListener('click', () => {
+                const email = emailInput.value.trim();
+                const password = passwordInput.value;
+                if (!email || !password) {
+                    showAuthFeedback("Por favor, preencha o e-mail e a senha.");
+                    return;
+                }
+                auth.signInWithEmailAndPassword(email, password)
+                    .catch((error) => {
+                        console.error("Email Login Error:", error);
+                        showAuthFeedback("Falha no login: " + translateAuthError(error));
+                    });
+            });
+        }
 
-        signupButton.addEventListener('click', () => {
-            const email = signupEmailInput.value;
-            const password = signupPasswordInput.value;
-            const confirmPassword = signupConfirmPasswordInput.value;
+        if (signupButton && signupEmailInput && signupPasswordInput && signupConfirmPasswordInput) {
+            signupButton.addEventListener('click', () => {
+                const email = signupEmailInput.value.trim();
+                const password = signupPasswordInput.value;
+                const confirmPassword = signupConfirmPasswordInput.value;
 
-            if (password !== confirmPassword) {
-                alert("As senhas não coincidem.");
-                return;
-            }
-            if (!email || !password) {
-                alert("Por favor, preencha todos os campos para se registrar.");
-                return;
-            }
-            auth.createUserWithEmailAndPassword(email, password)
-                .catch((error) => {
-                    console.error("Signup Error:", error);
-                    alert("Falha no registro: " + error.message);
-                });
-        });
+                if (password !== confirmPassword) {
+                    showAuthFeedback("As senhas não coincidem.");
+                    return;
+                }
+                if (!email || !password) {
+                    showAuthFeedback("Por favor, preencha todos os campos para se registrar.");
+                    return;
+                }
+                auth.createUserWithEmailAndPassword(email, password)
+                    .catch((error) => {
+                        console.error("Signup Error:", error);
+                        showAuthFeedback("Falha no registro: " + translateAuthError(error));
+                    });
+            });
+        }
 
-        googleLoginButton.addEventListener('click', signInWithGoogle);
+        if (googleLoginButton) {
+            googleLoginButton.addEventListener('click', signInWithGoogle);
+        }
     }
 });
