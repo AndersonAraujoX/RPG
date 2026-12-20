@@ -4660,9 +4660,28 @@
                 const activeId = resolveActiveSheetId();
 
                 if (forceReloadChar || activeId !== lastSyncedCharId) {
+                    // Captura itens legados ANTES de trocar/sincronizar para não perder dados antigos
+                    const eqEl = document.getElementById('equipment');
+                    const legacyList = (window._currentInventory && Array.isArray(window._currentInventory) && window._currentInventory.length > 0)
+                        ? window._currentInventory.slice()
+                        : (typeof CharacterInventoryBridge !== 'undefined' && eqEl && eqEl.value
+                            ? CharacterInventoryBridge.parseEquipmentTextToInventory(eqEl.value)
+                            : []);
+
                     lastSyncedCharId = activeId;
                     ctrl.switchCharacter(activeId, forVal, conVal);
-                    syncBriefcaseToSheetInventory();
+
+                    if (!ctrl.hasAnyItems() && legacyList.length > 0) {
+                        const mig = ctrl.migrateLegacyInventory(legacyList);
+                        if (mig.migrated) {
+                            const extra = mig.skippedCount > 0 ? ` · ${mig.skippedCount} sem espaço` : '';
+                            setBriefcaseMsg(`Itens antigos migrados: ${mig.equippedCount} equipado(s), ${mig.placedCount} na maleta${extra}.`);
+                        }
+                    }
+
+                    if (ctrl.hasAnyItems() || legacyList.length === 0) {
+                        syncBriefcaseToSheetInventory();
+                    }
                 } else {
                     ctrl.syncDimensions(forVal, conVal);
                 }
@@ -4772,9 +4791,10 @@
                             : (typeof CharacterInventoryBridge !== 'undefined' && eqEl
                                 ? CharacterInventoryBridge.parseEquipmentTextToInventory(eqEl.value || '')
                                 : []);
-                        const res = ctrl.importFromSheetInventory(list);
-                        setBriefcaseMsg(`Importados: ${res.importedCount} · Ignorados/Sem espaço: ${res.skippedCount}`);
-                        if (res.importedCount > 0) syncBriefcaseToSheetInventory();
+                        const res = ctrl.migrateLegacyInventory(list, { force: true });
+                        const total = res.equippedCount + res.placedCount;
+                        setBriefcaseMsg(`Importados: ${total} (${res.equippedCount} equipado(s), ${res.placedCount} na maleta) · Ignorados/Sem espaço: ${res.skippedCount}`);
+                        if (total > 0) syncBriefcaseToSheetInventory();
                         renderAllBriefcaseViews();
                     });
                 }

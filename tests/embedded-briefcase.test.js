@@ -546,4 +546,68 @@ QUnit.module('EmbeddedBriefcaseController — Maleta Tática na Ficha (AAA)', fu
         assert.ok(formHtml.includes("dropEffect = 'move'"), 'Slots corporais devem definir dropEffect = move');
         assert.ok(formHtml.includes('ctrl.equipNewItem'), 'Slots corporais devem aceitar itens arrastados direto da paleta');
     });
+
+    QUnit.test('14. Migração Automática de Itens Legados para a Maleta Tática (AAA)', function (assert) {
+        // Arrange
+        const Bridge = require('../src/core/character-inventory-bridge');
+        const storage = createMockStorage();
+        const ctrl = new EmbeddedBriefcaseController({
+            gridEngine: GridInventoryEngine,
+            catalogEngine: ItemCatalogEngine,
+            storage,
+            characterId: 'hero_legado',
+            forVal: 2,
+            conVal: 2
+        });
+
+        const legacyItems = [
+            { id: 'legacy_111', name: 'Espada Longa', category: 'Armas', isEquipped: true, slot: 'mainHand', quantity: 1 },
+            { id: 'legacy_222', name: 'Cota de Malha', category: 'Armaduras', isEquipped: true, slot: 'armor', quantity: 1 },
+            { id: 'legacy_333', name: 'Poção de Sangue', category: 'Consumíveis', isEquipped: false, quantity: 2 },
+            { id: 'legacy_444', name: 'Bússola de Latão do Avô', category: 'Aventura', isEquipped: false, quantity: 1 }
+        ];
+
+        // Act: primeira migração
+        const mig1 = ctrl.migrateLegacyInventory(legacyItems);
+
+        // Assert: todos os itens preservados (equipados em slots + demais na maleta)
+        assert.true(mig1.migrated, 'Primeira migração deve sinalizar migrated = true');
+        assert.strictEqual(mig1.equippedCount, 2, 'Deve equipar Espada Longa e Cota de Malha nos slots');
+        assert.strictEqual(mig1.placedCount, 3, 'Deve guardar 2 poções e 1 item customizado na grade');
+        assert.strictEqual(mig1.skippedCount, 0, 'Nenhum item deve ser perdido');
+        assert.strictEqual(ctrl.getEquippedSlots().mainHand.name, 'Espada Longa', 'Espada Longa equipada na mão principal');
+        assert.strictEqual(ctrl.getEquippedSlots().armor.name, 'Cota de Malha', 'Cota de Malha equipada na armadura');
+        assert.ok(ctrl.getAllDisplayItems('Bússola de Latão do Avô').length >= 1, 'Item customizado legado registrado');
+
+        // Act: segunda chamada (idempotência)
+        const mig2 = ctrl.migrateLegacyInventory(legacyItems);
+        assert.false(mig2.migrated, 'Segunda migração não deve duplicar itens');
+        assert.strictEqual(ctrl.getInventory().items.length, 3, 'Quantidade de itens na grade permanece inalterada');
+
+        // Act & Assert: parser de texto legado limpa prefixo "Mochila: " e ignora cabeçalhos vazios
+        const parsed = Bridge.parseEquipmentTextToInventory('Espada Longa\nMochila: Tocha (2x), Nenhum');
+        assert.ok(parsed.some(i => i.name.includes('Espada Longa')), 'Parser identifica Espada Longa');
+        assert.ok(parsed.some(i => !/^mochila:/i.test(i.name) && i.quantity === 2), 'Parser remove prefixo "Mochila:" e extrai quantidade');
+        assert.notOk(parsed.some(i => /^nenhum$/i.test(i.name)), 'Parser ignora placeholder "Nenhum"');
+
+        // Act & Assert: casos de borda (nulo, vazio, quantidade extrema)
+        const emptyCtrl = new EmbeddedBriefcaseController({
+            gridEngine: GridInventoryEngine,
+            catalogEngine: ItemCatalogEngine,
+            storage: createMockStorage(),
+            characterId: 'hero_edge',
+            forVal: 0,
+            conVal: 0 // 6x4 = 24 células
+        });
+        assert.false(emptyCtrl.migrateLegacyInventory(null).migrated, 'Entrada null retorna migrated = false');
+        assert.false(emptyCtrl.migrateLegacyInventory([]).migrated, 'Lista vazia retorna migrated = false');
+        const flood = emptyCtrl.migrateLegacyInventory([{ id: 'legacy_999', name: 'Erva Cura', category: 'Consumíveis', quantity: 999 }]);
+        assert.strictEqual(flood.placedCount, 24, 'Preenche exatamente as 24 células disponíveis');
+        assert.strictEqual(flood.skippedCount, 0, 'Teto seguro evita loop infinito em quantidades gigantes');
+
+        // Assert: formV6.html migra antes de sobrescrever window._currentInventory
+        const formHtml = fs.readFileSync(FORM_V6_PATH, 'utf-8');
+        assert.ok(formHtml.includes('ctrl.migrateLegacyInventory(legacyList)'), 'formV6.html executa migração automática ao carregar ficha');
+        assert.ok(formHtml.includes('if (ctrl.hasAnyItems() || legacyList.length === 0)'), 'formV6.html não apaga itens antigos quando a maleta estiver vazia');
+    });
 });

@@ -439,8 +439,12 @@
             const lines = equipmentText.split(/[\n,]/);
 
             lines.forEach(line => {
-                const clean = line.replace(/\[.*?\]/g, '').replace(/^[-*•]\s*/, '').trim();
-                if (!clean || clean.length < 2) return;
+                const clean = line
+                    .replace(/\[.*?\]/g, '')
+                    .replace(/^(?:[-*•]\s*)/, '')
+                    .replace(/^(?:mochila|equipamentos?|itens?(?:\s+guardados)?)\s*:\s*/i, '')
+                    .trim();
+                if (!clean || clean.length < 2 || /^(?:mochila|equipamentos?|nenhum|vazio|-+)$/i.test(clean)) return;
 
                 // Tenta extrair quantidade se houver (ex: "Tocha (3x)" ou "3x Tocha")
                 let qty = 1;
@@ -453,12 +457,15 @@
                 const nameClean = clean.replace(/\(.*?\)/g, '').replace(/\d+\s*x/i, '').trim();
                 if (!nameClean) return;
 
-                // Consulta se é um item oficial do catálogo
+                // Consulta se é um item oficial do catálogo (priorizando correspondência exata de nome)
                 let catalogItem = null;
                 if (ItemCatalogEngine && typeof ItemCatalogEngine.filterItems === 'function') {
                     const matches = ItemCatalogEngine.filterItems({ search: nameClean });
                     if (matches && matches.length > 0) {
-                        catalogItem = matches[0];
+                        const target = nameClean.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+                        catalogItem = matches.find(m =>
+                            String(m.name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() === target
+                        ) || matches[0];
                     }
                 }
 

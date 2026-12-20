@@ -182,6 +182,166 @@
             return cleanId ? `kuartor_grid_equipped_${cleanId}` : 'kuartor_grid_equipped';
         }
 
+        _currentMigrationKey() {
+            const cleanId = String(this.characterId || '').trim();
+            return cleanId ? `kuartor_grid_migrated_${cleanId}` : 'kuartor_grid_migrated';
+        }
+
+        _isMigrated() {
+            if (!this.storage || typeof this.storage.getItem !== 'function') return false;
+            try {
+                return this.storage.getItem(this._currentMigrationKey()) === '1';
+            } catch (_err) {
+                return false;
+            }
+        }
+
+        _markMigrated() {
+            if (!this.storage || typeof this.storage.setItem !== 'function') return false;
+            try {
+                this.storage.setItem(this._currentMigrationKey(), '1');
+                return true;
+            } catch (_err) {
+                return false;
+            }
+        }
+
+        hasAnyItems() {
+            if (this.inv.items.length > 0) return true;
+            return EQUIPPED_SLOTS.some(slot => Boolean(this.equipped[slot]));
+        }
+
+        _findItemByNormalizedName(name) {
+            const target = normalizeText(name);
+            if (!target) return null;
+            const customMatch = this.customItems.find(it => it && normalizeText(it.name) === target);
+            if (customMatch) return customMatch;
+            if (this.catalogEngine && typeof this.catalogEngine.getAllItems === 'function') {
+                const catalog = this.catalogEngine.getAllItems();
+                if (Array.isArray(catalog)) {
+                    const exact = catalog.find(it => it && normalizeText(it.name) === target);
+                    if (exact) return exact;
+                }
+            }
+            return null;
+        }
+
+        /**
+         * Migra itens legados (fichas antigas com texto livre ou IDs `legacy_*`) para a Maleta Tática
+         * e os 5 slots corporais. Idempotente: não sobrescreve maletas já preenchidas nem duplica itens.
+         * @param {Array<Object>} legacyItems
+         * @param {Object} [options]
+         * @param {boolean} [options.force=false] - Se true, ignora a flag de migração e importa mesmo em maleta não vazia.
+         * @returns {{ migrated: boolean, equippedCount: number, placedCount: number, skippedCount: number, skippedItems: string[], inv: Object, equipped: Object }}
+         */
+        migrateLegacyInventory(legacyItems, options = {}) {
+            const force = Boolean(options && options.force);
+            const result = {
+                migrated: false,
+                equippedCount: 0,
+                placedCount: 0,
+                skippedCount: 0,
+                skippedItems: [],
+                inv: this._cloneInventory(),
+                equipped: this.getEquippedSlots()
+            };
+
+            if (!Array.isArray(legacyItems) || legacyItems.length === 0) {
+                return result;
+            }
+
+            if (!force && (this._isMigrated() || this.hasAnyItems())) {
+                return result;
+            }
+
+            const maxUnits = Math.max(1, this.inv.cols * this.inv.rows);
+            let customItemsChanged = false;
+
+            for (const raw of legacyItems) {
+                if (!raw || typeof raw !== 'object') continue;
+                const rawName = String(raw.name || '').trim();
+                const rawId = String(raw.id || raw.itemId || '').trim();
+                if (!rawName && !rawId) continue;
+
+                // 1) Tenta por ID exato; 2) Por nome normalizado no catálogo/custom; 3) Cria item customizado
+                let resolved = rawId ? this.resolveItem(rawId) : null;
+                if (!resolved && rawName) {
+                    resolved = this._findItemByNormalizedName(rawName);
+                }
+                if (!resolved && rawName) {
+                    try {
+                        resolved = this.gridEngine.createCustomItem({
+                            id: rawId && !rawId.startsWith('legacy_') ? rawId : undefined,
+                            name: rawName,
+                            category: raw.category || 'Aventura',
+                            type: raw.type || 'Item Geral',
+                            w: raw.w,
+                            h: raw.h,
+                            weight: raw.weight,
+                            desc: raw.description || raw.desc || '',
+                            damage: raw.damage || null,
+                            defenseBonus: raw.defenseBonus || 0,
+                            armorReduction: raw.armorValue || raw.armorReduction || 0
+                        });
+                        this.customItems.unshift(resolved);
+                        customItemsChanged = true;
+                    } catch (_err) {
+                        result.skippedCount++;
+                        result.skippedItems.push(rawName || rawId);
+                        continue;
+                    }
+                }
+                if (!resolved) {
+                    result.skippedCount++;
+                    result.skippedItems.push(rawName || rawId);
+                    continue;
+                }
+
+                const qty = Math.min(maxUnits, Math.max(1, parseInt(raw.quantity || raw.qtd || 1, 10) || 1));
+                let remaining = qty;
+
+                // Se veio marcado como equipado e é equipável, tenta equipar direto em slot livre compatível
+                if (raw.isEquipped && isItemEquippable(resolved)) {
+                    const preferred = EQUIPPED_SLOTS.includes(raw.slot) ? raw.slot : null;
+                    const compatible = getCompatibleSlots(resolved);
+                    const candidateSlot = (preferred && compatible.includes(preferred) && !this.equipped[preferred])
+                        ? preferred
+                        : compatible.find(s => !this.equipped[s]);
+
+                    if (candidateSlot) {
+                        this.equipped[candidateSlot] = Object.assign({}, resolved, {
+                            slot: candidateSlot,
+                            isEquipped: true
+                        });
+                        result.equippedCount++;
+                        remaining--;
+                    }
+                }
+
+                // Guarda o restante (ou todos os não-equipáveis) na grade da maleta
+                const resolver = id => (id === resolved.id ? resolved : this.resolveItem(id));
+                for (let i = 0; i < remaining; i++) {
+                    try {
+                        this.inv = this.gridEngine.autoPlace(this.inv, resolved, resolver);
+                        result.placedCount++;
+                    } catch (_err) {
+                        result.skippedCount++;
+                        result.skippedItems.push(resolved.name);
+                    }
+                }
+            }
+
+            if (customItemsChanged) this._saveCustomItems();
+            if (result.equippedCount > 0) this._saveEquipped();
+            if (result.placedCount > 0) this._saveInventory();
+            if (!force) this._markMigrated();
+
+            result.migrated = (result.equippedCount > 0 || result.placedCount > 0);
+            result.inv = this._cloneInventory();
+            result.equipped = this.getEquippedSlots();
+            return result;
+        }
+
         _loadInventory() {
             const cap = this.gridEngine.capacityFromAttributes(this.forVal, this.conVal);
             if (!this.storage || typeof this.storage.getItem !== 'function') {
