@@ -16,8 +16,8 @@
     --kt-gold:        #FDC800;
     --kt-gold-deep:   #B45309;
     --kt-crimson:     #991B1B;
-    --kt-primary:     #0250CC;
-    --kt-arcane:      #38E8DF;
+    --kt-primary:     #8B1E1E;
+    --kt-arcane:      #F5C451;
     --kt-parchment:   #F1E6D0;
     --kt-muted:       #C2B39B;
     --kt-border:      rgba(212, 165, 83, 0.28);
@@ -41,6 +41,44 @@
     --color-rpg-cyan:   var(--kt-bronze);
     --color-rpg-slate:  var(--kt-obsidian);
     --color-rpg-silver: var(--kt-parchment);
+
+    /* Expurgo global de escalas frias (slate, gray, cyan, blue, indigo) do Tailwind pré-compilado */
+    --color-slate-100:  #F3EADB;
+    --color-slate-200:  #E5D8C3;
+    --color-slate-300:  #CBBBA2;
+    --color-slate-400:  #A8967C;
+    --color-slate-500:  #85735C;
+    --color-slate-600:  #5C4B3A;
+    --color-slate-700:  #423326;
+    --color-slate-800:  #291F17;
+    --color-slate-900:  #18110C;
+    --color-slate-950:  #0E0A07;
+
+    --color-gray-200:   #E6DAC6;
+    --color-gray-300:   #CBBBA2;
+    --color-gray-400:   #A5937A;
+    --color-gray-500:   #82715C;
+    --color-gray-600:   #5E4E3D;
+    --color-gray-700:   #3D3025;
+    --color-gray-800:   #241B14;
+    --color-gray-900:   #16110D;
+
+    --color-cyan-300:   #F5D061;
+    --color-cyan-400:   #E5B84B;
+    --color-cyan-500:   #D4A553;
+    --color-cyan-600:   #B8862E;
+    --color-cyan-900:   #452C10;
+    --color-cyan-950:   #261809;
+
+    --color-blue-400:   #E2B45D;
+    --color-blue-500:   #C8923B;
+    --color-blue-600:   #A16207;
+    --color-blue-700:   #854D0E;
+    --color-blue-800:   #5C3309;
+    --color-blue-900:   #381E06;
+
+    --color-indigo-600: #991B1B;
+    --color-indigo-700: #7F1D1D;
 
     /* Tipografia de Grimório */
     --font-ornate:    'Cinzel Decorative', 'Cinzel', Georgia, serif;
@@ -365,6 +403,25 @@ code, pre, kbd, .font-mono {
 }
 .text-glow-purple {
     text-shadow: 0 0 12px rgba(192, 132, 252, 0.45);
+}
+
+/* --- Overrides de sombras arbitrárias ciano/azul pré-compiladas em public/tailwind.css --- */
+.shadow-\[0_0_10px_rgba\(102\,252\,241\,0\.2\)\],
+.shadow-\[0_0_12px_rgba\(102\,252\,241\,0\.25\)\],
+.shadow-\[0_0_15px_rgba\(59\,130\,246\,0\.2\)\],
+.shadow-\[0_0_15px_rgba\(102\,252\,241\,0\.2\)\],
+.shadow-\[0_0_15px_rgba\(102\,252\,241\,0\.3\)\],
+.shadow-\[0_0_20px_rgba\(102\,252\,241\,0\.2\)\],
+.shadow-\[0_0_20px_rgba\(102\,252\,241\,0\.35\)\] {
+    box-shadow: 0 0 16px rgba(212, 165, 83, 0.28) !important;
+}
+
+.drop-shadow-\[0_0_5px_rgba\(102\,252\,241\,0\.8\)\],
+.drop-shadow-\[0_0_10px_\#66FCF1\],
+.drop-shadow-\[0_0_10px_rgba\(59\,130\,246\,0\.8\)\],
+.drop-shadow-\[0_0_20px_\#66FCF1\],
+.drop-shadow-\[0_0_20px_cyan\] {
+    filter: drop-shadow(0 0 12px rgba(212, 165, 83, 0.65)) !important;
 }
 
 /* --- Respeito a Movimento Reduzido (Acessibilidade) --- */

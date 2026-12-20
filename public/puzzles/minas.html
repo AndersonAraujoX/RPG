@@ -10,11 +10,11 @@
     <style>
         body { 
             background-image: url('https://www.transparenttextures.com/patterns/asfalt-dark.png'); 
-            background-color: #0B0C10;
+            background-color: #100B08;
         }
         
         .puzzle-container {
-            background-color: rgba(31, 40, 51, 0.95);
+            background-color: rgba(30, 22, 16, 0.95);
             backdrop-filter: blur(8px);
             border: 2px solid rgba(239, 68, 68, 0.2);
             box-shadow: 0 0 40px rgba(239, 68, 68, 0.1);
@@ -24,20 +24,20 @@
             display: grid;
             grid-template-columns: repeat(8, 1fr);
             gap: 2px;
-            background-color: #111827;
+            background-color: #18110C;
             padding: 4px;
             border-radius: 8px;
-            border: 4px solid #1F2833;
+            border: 4px solid #241B14;
         }
 
         .tile {
             width: 40px;
             height: 40px;
-            background: linear-gradient(135deg, #4b5563, #374151);
-            border-top: 2px solid #9ca3af;
-            border-left: 2px solid #9ca3af;
-            border-bottom: 2px solid #1f2937;
-            border-right: 2px solid #1f2937;
+            background: linear-gradient(135deg, #5E4E3D, #3D3025);
+            border-top: 2px solid #C2B39B;
+            border-left: 2px solid #C2B39B;
+            border-bottom: 2px solid #241B14;
+            border-right: 2px solid #241B14;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -54,8 +54,8 @@
         }
 
         .tile.revealed {
-            background: #1F2833;
-            border: 1px solid #111827;
+            background: #241B14;
+            border: 1px solid #18110C;
             box-shadow: inset 2px 2px 5px rgba(0,0,0,0.5);
             cursor: default;
         }
@@ -73,13 +73,13 @@
         }
 
         /* Cores dos números das minas adjacentes */
-        .c-1 { color: #66FCF1; text-shadow: 0 0 5px rgba(102, 252, 241, 0.5); }
+        .c-1 { color: #F5C451; text-shadow: 0 0 5px rgba(212, 165, 83, 0.5); }
         .c-2 { color: #22c55e; text-shadow: 0 0 5px rgba(34, 197, 94, 0.5); }
         .c-3 { color: #ef4444; text-shadow: 0 0 5px rgba(239, 68, 68, 0.5); }
         .c-4 { color: #a855f7; text-shadow: 0 0 5px rgba(168, 85, 247, 0.5); }
         .c-5 { color: #eab308; }
-        .c-6 { color: #06b6d4; }
-        .c-7 { color: #14b8a6; }
+        .c-6 { color: #D4A553; }
+        .c-7 { color: #D4A553; }
         .c-8 { color: #f97316; }
 
         .flagged::after {

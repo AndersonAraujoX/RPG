@@ -13,10 +13,10 @@
         }
         
         .lab-container {
-            background-color: rgba(11, 12, 16, 0.95);
+            background-color: rgba(16, 11, 8, 0.95);
             backdrop-filter: blur(10px);
-            border: 2px solid rgba(102, 252, 241, 0.2);
-            box-shadow: 0 0 40px rgba(0, 0, 0, 0.9), inset 0 0 20px rgba(102, 252, 241, 0.05);
+            border: 2px solid rgba(212, 165, 83, 0.2);
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.9), inset 0 0 20px rgba(212, 165, 83, 0.05);
         }
 
         canvas {
@@ -26,26 +26,26 @@
         }
 
         .node-source {
-            box-shadow: 0 0 15px #66FCF1, inset 0 0 10px #66FCF1;
+            box-shadow: 0 0 15px #F5C451, inset 0 0 10px #F5C451;
             animation: pulse-node 2s infinite;
         }
 
         .node-fake {
             box-shadow: inset 0 0 5px rgba(255,255,255,0.2);
-            background-color: #1F2833;
+            background-color: #241B14;
         }
 
         @keyframes pulse-node {
-            0% { box-shadow: 0 0 15px #66FCF1, inset 0 0 10px #66FCF1; }
-            50% { box-shadow: 0 0 30px #66FCF1, inset 0 0 20px #66FCF1; }
-            100% { box-shadow: 0 0 15px #66FCF1, inset 0 0 10px #66FCF1; }
+            0% { box-shadow: 0 0 15px #F5C451, inset 0 0 10px #F5C451; }
+            50% { box-shadow: 0 0 30px #F5C451, inset 0 0 20px #F5C451; }
+            100% { box-shadow: 0 0 15px #F5C451, inset 0 0 10px #F5C451; }
         }
 
         .lever {
             transition: all 0.2s;
             cursor: pointer;
-            background: linear-gradient(180deg, #1F2833, #0B0C10);
-            border: 2px solid #4a5568;
+            background: linear-gradient(180deg, #241B14, #100B08);
+            border: 2px solid #5E4E3D;
             position: relative;
         }
 
@@ -64,8 +64,8 @@
         }
 
         .lever:hover {
-            border-color: #66FCF1;
-            box-shadow: 0 0 15px rgba(102, 252, 241, 0.3);
+            border-color: #F5C451;
+            box-shadow: 0 0 15px rgba(212, 165, 83, 0.3);
         }
 
         .lever.pulled::after {
@@ -75,8 +75,8 @@
 
         .lever.pulled-correct::after {
             top: 50%;
-            background: #66FCF1;
-            box-shadow: 0 0 15px #66FCF1;
+            background: #F5C451;
+            box-shadow: 0 0 15px #F5C451;
         }
 
         /* Scanline effect para dar ar de laboratório sci-fi mágico */
@@ -267,8 +267,8 @@
             ctx.bezierCurveTo(cp1X, cp1Y, cp2X, cp2Y, endX, endY);
             
             // Cor do fio (todos cinzas escuros para dificultar, exceto se quiser dar dica)
-            // ctx.strokeStyle = isCorrect ? 'rgba(102, 252, 241, 0.8)' : '#374151'; // (Fácil)
-            ctx.strokeStyle = '#4b5563'; // Fios da mesma cor (Difícil)
+            // ctx.strokeStyle = isCorrect ? 'rgba(212, 165, 83, 0.8)' : '#3D3025'; // (Fácil)
+            ctx.strokeStyle = '#5E4E3D'; // Fios da mesma cor (Difícil)
             
             ctx.lineWidth = 4;
             ctx.lineCap = 'round';
@@ -281,7 +281,7 @@
             ctx.beginPath();
             ctx.moveTo(startX, startY);
             ctx.bezierCurveTo(cp1X, cp1Y, cp2X, cp2Y, endX, endY);
-            ctx.strokeStyle = '#9ca3af';
+            ctx.strokeStyle = '#C2B39B';
             ctx.lineWidth = 1;
             ctx.stroke();
         }
@@ -300,7 +300,7 @@
                 setTimeout(() => {
                     modalTitle.textContent = "Sistemas Restaurados";
                     modalTitle.className = "font-cinzel text-4xl mb-4 text-rpg-cyan text-glow-cyan";
-                    modalContent.style.borderColor = "#66FCF1";
+                    modalContent.style.borderColor = "#F5C451";
                     modalDesc.textContent = "A alavanca trava no lugar e o laboratório é banhado por uma luz azul reconfortante. As portas de confinamento se abrem.";
                     modal.classList.remove('hidden');
                     modal.classList.add('flex');
@@ -352,9 +352,9 @@
                     // Mas para o feedback final é suficiente desenhar uma linha de conexão direta grossa.
                     ctx.bezierCurveTo(startX + 200, startY, endX - 200, endY, endX, endY);
                     
-                    ctx.strokeStyle = '#66FCF1';
+                    ctx.strokeStyle = '#F5C451';
                     ctx.lineWidth = 6;
-                    ctx.shadowColor = '#66FCF1';
+                    ctx.shadowColor = '#F5C451';
                     ctx.shadowBlur = 15;
                     ctx.stroke();
                 } else {
@@ -362,7 +362,7 @@
                     ctx.beginPath();
                     ctx.moveTo(startX, startY);
                     ctx.bezierCurveTo(startX + 100, startY, endX - 100, endY, endX, endY);
-                    ctx.strokeStyle = '#1f2937';
+                    ctx.strokeStyle = '#241B14';
                     ctx.lineWidth = 2;
                     ctx.shadowColor = 'transparent';
                     ctx.stroke();

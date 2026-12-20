@@ -9,15 +9,15 @@
     <link rel="stylesheet" href="../../src/styles/theme.css">
     <style>
         body { 
-            background-color: #0B0C10;
-            background-image: radial-gradient(circle at top, #1F2833 0%, #0B0C10 100%);
+            background-color: #100B08;
+            background-image: radial-gradient(circle at top, #241B14 0%, #100B08 100%);
         }
         
         .puzzle-container {
-            background-color: rgba(11, 12, 16, 0.85);
+            background-color: rgba(16, 11, 8, 0.85);
             backdrop-filter: blur(10px);
-            border: 2px solid rgba(156, 163, 175, 0.2);
-            box-shadow: 0 0 40px rgba(156, 163, 175, 0.1);
+            border: 2px solid rgba(194, 179, 155, 0.2);
+            box-shadow: 0 0 40px rgba(194, 179, 155, 0.1);
         }
 
         .chest-container {
@@ -51,7 +51,7 @@
         .magic-lock {
             position: absolute;
             inset: 0;
-            background: repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(102, 252, 241, 0.2) 10px, rgba(102, 252, 241, 0.2) 20px);
+            background: repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(212, 165, 83, 0.2) 10px, rgba(212, 165, 83, 0.2) 20px);
             animation: moveMagic 5s linear infinite;
         }
         
@@ -97,8 +97,8 @@
         }
 
         .complex-ui {
-            background: #111827;
-            border: 1px solid #374151;
+            background: #18110C;
+            border: 1px solid #3D3025;
             padding: 15px;
             border-radius: 8px;
             font-family: monospace;
@@ -109,7 +109,7 @@
             height: 100px;
             overflow-y: auto;
             background: rgba(0,0,0,0.5);
-            border: 1px solid #4b5563;
+            border: 1px solid #5E4E3D;
             border-radius: 8px;
             padding: 10px;
             font-family: monospace;
@@ -123,7 +123,7 @@
 <body class="text-rpg-silver min-h-screen p-4 flex flex-col items-center">
 
     <header class="w-full max-w-4xl flex justify-between items-center mb-8 mt-4">
-        <h1 class="font-cinzel text-3xl text-gray-400 text-glow-cyan drop-shadow-[0_0_10px_rgba(156,163,175,0.8)]">A Solução Simples</h1>
+        <h1 class="font-cinzel text-3xl text-gray-400 text-glow-cyan drop-shadow-[0_0_10px_rgba(194, 179, 155, 0.8)]">A Solução Simples</h1>
         <a href="index.html" class="btn-rpg bg-gray-800 border-gray-600 text-white">Retornar</a>
     </header>
 
@@ -233,7 +233,7 @@
             void chestBox.offsetWidth; // trigger reflow
             chestBox.classList.add('shake');
 
-            logMessage(`Você gasta 10 minutos resolvendo cálculos arcanos complexos. O selo brilha e se desfaz!`, "#3b82f6");
+            logMessage(`Você gasta 10 minutos resolvendo cálculos arcanos complexos. O selo brilha e se desfaz!`, "#D4A553");
             
             setTimeout(() => {
                 logMessage(`...Porém, um novo enigma mecânico emerge. O baú diz: "Selo ${attempts} resolvido. Faltam 9.999 selos."`, "#ef4444");
@@ -268,7 +268,7 @@
                 lockIcon.style.borderColor = '#22c55e';
                 
                 logMessage(`💥 CRASH! Você dá o golpe final.`, "#22c55e");
-                logMessage(`O intrincado sistema de segurança de 10.000 selos é completamente destruído pela Força Bruta.`, "#66FCF1");
+                logMessage(`O intrincado sistema de segurança de 10.000 selos é completamente destruído pela Força Bruta.`, "#F5C451");
                 
                 document.getElementById('complex-panel').style.opacity = '0.3';
                 document.getElementById('complex-panel').style.pointerEvents = 'none';

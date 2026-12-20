@@ -9,12 +9,12 @@
     <link rel="stylesheet" href="../../src/styles/theme.css">
     <style>
         body { 
-            background-color: #0B0C10;
-            background-image: radial-gradient(circle at center, #1F2833 0%, #0B0C10 100%);
+            background-color: #100B08;
+            background-image: radial-gradient(circle at center, #241B14 0%, #100B08 100%);
         }
         
         .puzzle-container {
-            background-color: rgba(11, 12, 16, 0.8);
+            background-color: rgba(16, 11, 8, 0.8);
             backdrop-filter: blur(8px);
             border: 2px solid rgba(234, 179, 8, 0.2);
             box-shadow: 0 0 40px rgba(234, 179, 8, 0.1);
@@ -22,13 +22,13 @@
 
         .arena {
             background: url('https://www.transparenttextures.com/patterns/black-scales.png');
-            background-color: #1a202c;
+            background-color: #201711;
             border-radius: 50%;
             width: 400px;
             height: 400px;
             position: relative;
             margin: 0 auto;
-            border: 4px dashed #4b5563;
+            border: 4px dashed #5E4E3D;
             box-shadow: inset 0 0 50px rgba(0,0,0,0.8);
         }
 
@@ -46,7 +46,7 @@
             user-select: none;
             box-shadow: 0 5px 15px rgba(0,0,0,0.5);
             border: 3px solid;
-            background-color: #2d3748;
+            background-color: #2E2219;
             z-index: 10;
         }
 
@@ -56,8 +56,8 @@
 
         .monster-card.selected-attacker {
             transform: scale(1.2) translateY(-10px);
-            box-shadow: 0 0 30px #66FCF1, 0 10px 20px rgba(0,0,0,0.8);
-            border-color: #66FCF1 !important;
+            box-shadow: 0 0 30px #F5C451, 0 10px 20px rgba(0,0,0,0.8);
+            border-color: #F5C451 !important;
             z-index: 20;
         }
 
@@ -76,7 +76,7 @@
 
         /* Temas Elementais */
         .type-fire { border-color: #ef4444; text-shadow: 0 0 10px #ef4444; }
-        .type-water { border-color: #3b82f6; text-shadow: 0 0 10px #3b82f6; }
+        .type-water { border-color: #D4A553; text-shadow: 0 0 10px #D4A553; }
         .type-plant { border-color: #22c55e; text-shadow: 0 0 10px #22c55e; }
         .type-earth { border-color: #b45309; text-shadow: 0 0 10px #b45309; }
         .type-lightning { border-color: #eab308; text-shadow: 0 0 10px #eab308; }
@@ -96,7 +96,7 @@
             height: 120px;
             overflow-y: auto;
             background: rgba(0,0,0,0.5);
-            border: 1px solid #4b5563;
+            border: 1px solid #5E4E3D;
             border-radius: 8px;
             padding: 10px;
             font-family: monospace;
@@ -229,13 +229,13 @@
             if (!attackerId) {
                 attackerId = id;
                 clicked.element.classList.add('selected-attacker');
-                logMessage(`Você atrai a atenção do ${clicked.name}...`, "#66FCF1");
+                logMessage(`Você atrai a atenção do ${clicked.name}...`, "#F5C451");
             } 
             // Se clicou no mesmo, cancela
             else if (attackerId === id) {
                 clicked.element.classList.remove('selected-attacker');
                 attackerId = null;
-                logMessage(`Você recuou e o ${clicked.name} perdeu o interesse.`, "#9ca3af");
+                logMessage(`Você recuou e o ${clicked.name} perdeu o interesse.`, "#C2B39B");
             }
             // Realiza o combate!
             else {

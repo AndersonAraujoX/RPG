@@ -4,12 +4,12 @@
 
 @theme {
   --color-rpg-black: #04070D;
-  --color-rpg-cyan: #38E8DF;
-  --color-rpg-slate: #0C1322;
-  --color-rpg-silver: #E5E7EB;
+  --color-rpg-cyan: #F5C451;
+  --color-rpg-slate: #16110D;
+  --color-rpg-silver: #F1E6D0;
   --color-kt-void: #04070D;
-  --color-kt-obsidian: #0C1322;
-  --color-kt-iron: #182338;
-  --color-kt-cobalt: #0250CC;
+  --color-kt-obsidian: #16110D;
+  --color-kt-iron: #241B14;
+  --color-kt-cobalt: #8B1E1E;
   --color-kt-gold: #FDC800;
 }

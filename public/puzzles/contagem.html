@@ -13,7 +13,7 @@
             overflow: hidden;
         }
         .puzzle-container {
-            background-color: rgba(11, 12, 16, 0.85);
+            background-color: rgba(16, 11, 8, 0.85);
             backdrop-filter: blur(10px);
             border: 2px solid rgba(239, 68, 68, 0.3);
             box-shadow: 0 0 30px rgba(239, 68, 68, 0.1);
@@ -28,12 +28,12 @@
         }
 
         .timer-success {
-            color: #66FCF1 !important;
-            text-shadow: 0 0 20px rgba(102, 252, 241, 0.8) !important;
+            color: #F5C451 !important;
+            text-shadow: 0 0 20px rgba(212, 165, 83, 0.8) !important;
         }
 
         .lever-btn {
-            background: linear-gradient(145deg, #1F2833, #0B0C10);
+            background: linear-gradient(145deg, #241B14, #100B08);
             border: 1px solid #404040;
             color: #C5C6C7;
             font-family: 'Cinzel', serif;
@@ -46,10 +46,10 @@
         .lever-btn:active, .lever-btn.pressed {
             transform: translateY(4px);
             box-shadow: 1px 1px 2px rgba(0,0,0,0.5), inset 2px 2px 5px rgba(0,0,0,0.5);
-            background: linear-gradient(145deg, #0B0C10, #1F2833);
-            border-color: #66FCF1;
-            color: #66FCF1;
-            text-shadow: 0 0 5px #66FCF1;
+            background: linear-gradient(145deg, #100B08, #241B14);
+            border-color: #F5C451;
+            color: #F5C451;
+            text-shadow: 0 0 5px #F5C451;
         }
 
         .wall-panel {
@@ -209,8 +209,8 @@
                 fakeFeedback.textContent = "";
                 
                 // Abre a porta visualmente
-                door.style.borderColor = "#66FCF1";
-                door.style.boxShadow = "0 0 50px rgba(102, 252, 241, 0.4)";
+                door.style.borderColor = "#F5C451";
+                door.style.boxShadow = "0 0 50px rgba(212, 165, 83, 0.4)";
                 
                 setTimeout(() => {
                     successMsg.classList.remove('hidden');

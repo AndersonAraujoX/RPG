@@ -289,7 +289,7 @@
         body {
             margin: 0;
             padding: 0;
-            background-color: #0b0f19;
+            background-color: #100B08;
             color: #e2e8f0;
             font-family: 'Inter', sans-serif;
             font-size: 12px;
@@ -302,7 +302,7 @@
             max-width: 100%;
             margin: 0 auto;
             border: 2px solid #b45309;
-            background: linear-gradient(180deg, #0d1322 0%, #080c16 100%);
+            background: linear-gradient(180deg, #16110D 0%, #0D0906 100%);
             border-radius: 8px;
             padding: 16px;
             box-shadow: 0 0 20px rgba(0, 0, 0, 0.8);
@@ -328,14 +328,14 @@
             gap: 16px;
             margin-top: 4px;
             font-size: 11px;
-            color: #94a3b8;
+            color: #C2B39B;
         }
         .char-meta strong {
             color: #e2e8f0;
         }
         .badge-system {
             text-align: right;
-            border-left: 1px solid #334155;
+            border-left: 1px solid #3A2C21;
             padding-left: 14px;
         }
         .badge-system .tag {
@@ -357,8 +357,8 @@
             margin-bottom: 14px;
         }
         .attr-card {
-            background: #1e293b;
-            border: 1px solid #475569;
+            background: #241B14;
+            border: 1px solid #5C4B3A;
             border-radius: 6px;
             text-align: center;
             padding: 6px 2px;
@@ -366,13 +366,13 @@
         }
         .attr-card.highlight {
             border-color: #f59e0b;
-            background: #1e2238;
+            background: #241B14;
         }
         .attr-label {
             font-size: 9px;
             font-weight: 700;
             text-transform: uppercase;
-            color: #94a3b8;
+            color: #C2B39B;
             letter-spacing: 0.5px;
         }
         .attr-val {
@@ -384,7 +384,7 @@
         }
         .attr-note {
             font-size: 8px;
-            color: #64748b;
+            color: #85735C;
         }
 
         /* Resources Row */
@@ -395,18 +395,18 @@
             margin-bottom: 14px;
         }
         .resource-card {
-            background: #111827;
+            background: #18110C;
             border-radius: 6px;
             padding: 8px 12px;
-            border: 1px solid #374151;
+            border: 1px solid #3D3025;
         }
         .pv-card {
             border-color: #ef4444;
-            background: linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, #111827 100%);
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, #18110C 100%);
         }
         .pe-card {
-            border-color: #3b82f6;
-            background: linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, #111827 100%);
+            border-color: #D4A553;
+            background: linear-gradient(135deg, rgba(212, 165, 83, 0.15) 0%, #18110C 100%);
         }
         .res-header {
             display: flex;
@@ -417,7 +417,7 @@
             text-transform: uppercase;
         }
         .pv-card .res-header { color: #f87171; }
-        .pe-card .res-header { color: #60a5fa; }
+        .pe-card .res-header { color: #E5B84B; }
         .res-body {
             display: flex;
             align-items: baseline;
@@ -432,7 +432,7 @@
         }
         .res-sub {
             font-size: 10px;
-            color: #94a3b8;
+            color: #C2B39B;
         }
 
         /* Main Content 2 Columns */
@@ -442,8 +442,8 @@
             gap: 14px;
         }
         .section-box {
-            background: rgba(15, 23, 42, 0.7);
-            border: 1px solid #334155;
+            background: rgba(22, 17, 13, 0.7);
+            border: 1px solid #3A2C21;
             border-radius: 6px;
             padding: 10px 12px;
             margin-bottom: 12px;
@@ -455,7 +455,7 @@
             text-transform: uppercase;
             letter-spacing: 0.5px;
             color: #fde047;
-            border-bottom: 1px solid #475569;
+            border-bottom: 1px solid #5C4B3A;
             padding-bottom: 4px;
             display: flex;
             align-items: center;
@@ -470,10 +470,10 @@
         table.skills-table th {
             text-align: left;
             padding: 4px 6px;
-            color: #94a3b8;
+            color: #C2B39B;
             font-size: 9px;
             text-transform: uppercase;
-            border-bottom: 1px solid #475569;
+            border-bottom: 1px solid #5C4B3A;
         }
 
         /* Equipment List */
@@ -485,12 +485,12 @@
 
         .footer {
             margin-top: 10px;
-            border-top: 1px solid #334155;
+            border-top: 1px solid #3A2C21;
             padding-top: 6px;
             display: flex;
             justify-content: space-between;
             font-size: 9px;
-            color: #64748b;
+            color: #85735C;
         }
     </style>
 </head>
@@ -509,7 +509,7 @@
             </div>
             <div class="badge-system">
                 <span class="tag font-cinzel">Kuar-Tor +2d6</span>
-                <div style="font-size: 9px; color: #94a3b8; margin-top: 3px;">Ficha Oficial do Operativo</div>
+                <div style="font-size: 9px; color: #C2B39B; margin-top: 3px;">Ficha Oficial do Operativo</div>
             </div>
         </header>
 

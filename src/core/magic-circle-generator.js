@@ -216,7 +216,7 @@
         parts.push(`<defs><radialGradient id="${uid}-glow"><stop offset="0%" stop-color="${color}" stop-opacity="0.38"/>` +
             `<stop offset="100%" stop-color="${color}" stop-opacity="0"/></radialGradient></defs>`);
         parts.push(`<circle cx="${CENTER}" cy="${CENTER}" r="192" fill="url(#${uid}-glow)"/>`);
-        parts.push(`<circle cx="${CENTER}" cy="${CENTER}" r="186" fill="rgba(7,15,28,0.88)" stroke="${color}" stroke-width="3.5"/>`);
+        parts.push(`<circle cx="${CENTER}" cy="${CENTER}" r="186" fill="rgba(16, 11, 8, 0.88)" stroke="${color}" stroke-width="3.5"/>`);
         parts.push(`<circle cx="${CENTER}" cy="${CENTER}" r="172" fill="none" stroke="${color}" stroke-width="1.2" stroke-dasharray="6,4" opacity="0.7"/>`);
         parts.push(`<circle cx="${CENTER}" cy="${CENTER}" r="144" fill="none" stroke="${color}" stroke-width="1.6" opacity="0.85"/>`);
 

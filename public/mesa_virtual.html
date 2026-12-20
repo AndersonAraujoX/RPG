@@ -28,7 +28,7 @@
 
     <!-- PWA Manifest & Theme -->
     <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#07090e">
+    <meta name="theme-color" content="#0E0A07">
 
     <!-- PeerJS P2P Multiplayer (Fallback) -->
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
@@ -47,13 +47,13 @@
 
     <style>
         :root {
-            --bg-dark: #07090e;
-            --rpg-cyan: #66FCF1;
+            --bg-dark: #0E0A07;
+            --rpg-cyan: #F5C451;
             --rpg-purple: #b48ead;
             --rpg-gold: #fbbf24;
             --rpg-silver: #C5C6C7;
-            --rpg-slate: #0f172a;
-            --rpg-black: #0B0C10;
+            --rpg-slate: #16110D;
+            --rpg-black: #100B08;
             --rpg-red: #ef4444;
             --rpg-green: #10b981;
         }
@@ -83,9 +83,9 @@
             left: 0;
             right: 0;
             height: 60px;
-            background: linear-gradient(180deg, rgba(11, 15, 25, 0.98) 0%, rgba(11, 15, 25, 0.85) 100%);
+            background: linear-gradient(180deg, rgba(16, 11, 8, 0.98) 0%, rgba(16, 11, 8, 0.85) 100%);
             backdrop-filter: blur(12px);
-            border-bottom: 1px solid rgba(102, 252, 241, 0.2);
+            border-bottom: 1px solid rgba(212, 165, 83, 0.2);
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -102,7 +102,7 @@
             position: relative;
             cursor: grab;
             overflow: hidden;
-            background-color: #030712;
+            background-color: #0D0906;
         }
 
         #vtt-viewport.panning { cursor: grabbing; }
@@ -131,8 +131,8 @@
             inset: 0;
             pointer-events: none;
             background-image: 
-                linear-gradient(to right, rgba(102, 252, 241, 0.15) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(102, 252, 241, 0.15) 1px, transparent 1px);
+                linear-gradient(to right, rgba(212, 165, 83, 0.15) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(212, 165, 83, 0.15) 1px, transparent 1px);
             background-size: 50px 50px;
             transition: opacity 0.2s;
         }
@@ -213,15 +213,15 @@
         }
 
         .token-bar-fill-hp { background: #ef4444; height: 100%; transition: width 0.2s; }
-        .token-bar-fill-pe { background: #38bdf8; height: 100%; transition: width 0.2s; }
+        .token-bar-fill-pe { background: #E5B84B; height: 100%; transition: width 0.2s; }
 
         .token-nameplate {
             position: absolute;
             bottom: -18px;
             left: 50%;
             transform: translateX(-50%);
-            background: rgba(11, 15, 25, 0.9);
-            border: 1px solid rgba(148, 163, 184, 0.3);
+            background: rgba(16, 11, 8, 0.9);
+            border: 1px solid rgba(194, 179, 155, 0.3);
             border-radius: 4px;
             padding: 1px 6px;
             font-size: 10px;
@@ -260,9 +260,9 @@
             position: fixed;
             left: 18px;
             top: 78px;
-            background: rgba(11, 15, 25, 0.92);
+            background: rgba(16, 11, 8, 0.92);
             backdrop-filter: blur(14px);
-            border: 1px solid rgba(102, 252, 241, 0.25);
+            border: 1px solid rgba(212, 165, 83, 0.25);
             border-radius: 12px;
             padding: 6px;
             display: flex;
@@ -275,10 +275,10 @@
         .tool-btn {
             width: 40px;
             height: 40px;
-            background: rgba(30, 41, 59, 0.6);
-            border: 1px solid rgba(148, 163, 184, 0.2);
+            background: rgba(36, 27, 20, 0.6);
+            border: 1px solid rgba(194, 179, 155, 0.2);
             border-radius: 8px;
-            color: #cbd5e1;
+            color: #E5D8C3;
             font-size: 15px;
             cursor: pointer;
             display: flex;
@@ -288,11 +288,11 @@
         }
 
         .tool-btn:hover, .tool-btn.active {
-            background: rgba(102, 252, 241, 0.2);
+            background: rgba(212, 165, 83, 0.2);
             border-color: var(--rpg-cyan);
             color: var(--rpg-cyan);
             transform: scale(1.06);
-            box-shadow: 0 0 15px rgba(102, 252, 241, 0.3);
+            box-shadow: 0 0 15px rgba(212, 165, 83, 0.3);
         }
 
         /* Floating Drawer Lateral (Chat, Dados, Turnos, Mestre) */
@@ -303,9 +303,9 @@
             bottom: 0;
             width: 380px;
             max-width: 90vw;
-            background: linear-gradient(135deg, rgba(15, 23, 42, 0.98) 0%, rgba(7, 9, 14, 0.99) 100%);
+            background: linear-gradient(135deg, rgba(22, 17, 13, 0.98) 0%, rgba(7, 9, 14, 0.99) 100%);
             backdrop-filter: blur(16px);
-            border-left: 1px solid rgba(102, 252, 241, 0.2);
+            border-left: 1px solid rgba(212, 165, 83, 0.2);
             box-shadow: -10px 0 35px rgba(0, 0, 0, 0.8);
             z-index: 55;
             display: flex;
@@ -320,8 +320,8 @@
 
         .drawer-tab-bar {
             display: flex;
-            background: rgba(11, 15, 25, 0.95);
-            border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+            background: rgba(16, 11, 8, 0.95);
+            border-bottom: 1px solid rgba(194, 179, 155, 0.2);
         }
 
         .drawer-tab-btn {
@@ -329,7 +329,7 @@
             padding: 12px 6px;
             background: none;
             border: none;
-            color: #94a3b8;
+            color: #C2B39B;
             font-family: 'Cinzel', serif;
             font-size: 11px;
             font-weight: 700;
@@ -345,7 +345,7 @@
         .drawer-tab-btn.active {
             color: var(--rpg-cyan);
             border-bottom-color: var(--rpg-cyan);
-            background: rgba(102, 252, 241, 0.08);
+            background: rgba(212, 165, 83, 0.08);
         }
 
         .drawer-content-pane {
@@ -368,8 +368,8 @@
         }
 
         .chat-entry {
-            background: rgba(15, 23, 42, 0.75);
-            border: 1px solid rgba(71, 85, 105, 0.4);
+            background: rgba(22, 17, 13, 0.75);
+            border: 1px solid rgba(92, 75, 58, 0.4);
             border-radius: 8px;
             padding: 8px 12px;
             font-size: 12px;
@@ -390,7 +390,7 @@
         /* Token Context Menu */
         #token-context-menu {
             position: fixed;
-            background: rgba(15, 23, 42, 0.98);
+            background: rgba(22, 17, 13, 0.98);
             backdrop-filter: blur(16px);
             border: 1px solid var(--rpg-cyan);
             border-radius: 10px;
@@ -398,7 +398,7 @@
             width: 220px;
             z-index: 150;
             display: none;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 20px rgba(102, 252, 241, 0.2);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 20px rgba(212, 165, 83, 0.2);
         }
 
         @keyframes pulse-token {
@@ -476,7 +476,7 @@
     <!-- Header HUD -->
     <header id="vtt-header">
         <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-lg bg-cyan-950/60 border border-cyan-400/40 flex items-center justify-center text-cyan-400 text-lg shadow-[0_0_15px_rgba(102,252,241,0.3)]">
+            <div class="w-10 h-10 rounded-lg bg-cyan-950/60 border border-cyan-400/40 flex items-center justify-center text-cyan-400 text-lg shadow-[0_0_15px_rgba(212, 165, 83, 0.3)]">
                 <i class="fa-solid fa-dice-d20"></i>
             </div>
             <div>
@@ -500,7 +500,7 @@
             </button>
 
             <!-- Multiplayer P2P Modal Button -->
-            <button id="p2p-modal-btn" onclick="openMultiplayerModal()" class="px-3 py-1.5 rounded-lg bg-cyan-950/80 border border-cyan-400 text-cyan-300 hover:bg-cyan-900 text-xs font-cinzel font-bold flex items-center gap-1.5 transition shadow-[0_0_12px_rgba(102,252,241,0.25)]">
+            <button id="p2p-modal-btn" onclick="openMultiplayerModal()" class="px-3 py-1.5 rounded-lg bg-cyan-950/80 border border-cyan-400 text-cyan-300 hover:bg-cyan-900 text-xs font-cinzel font-bold flex items-center gap-1.5 transition shadow-[0_0_12px_rgba(212, 165, 83, 0.25)]">
                 <i class="fa-solid fa-tower-broadcast"></i>
                 <span id="p2p-status-label">Multijogador P2P</span>
             </button>
@@ -1062,7 +1062,7 @@
 
     <!-- Scene Management Modal (Persistência, Exportação e Importação JSON) -->
     <div id="scene-modal" class="fixed inset-0 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 hidden z-[135]">
-        <div class="bg-slate-900 border border-cyan-500/50 p-6 rounded-2xl max-w-lg w-full shadow-[0_0_50px_rgba(102,252,241,0.2)]">
+        <div class="bg-slate-900 border border-cyan-500/50 p-6 rounded-2xl max-w-lg w-full shadow-[0_0_50px_rgba(212, 165, 83, 0.2)]">
             <div class="flex justify-between items-center border-b border-slate-700 pb-3 mb-4">
                 <div class="flex items-center gap-2">
                     <div class="w-9 h-9 rounded-lg bg-cyan-950/80 border border-cyan-400/60 flex items-center justify-center text-cyan-300">
@@ -1426,7 +1426,7 @@
             if (state.currentTool === 'draw') {
                 const worldPos = screenToWorld(e.clientX, e.clientY);
                 if (typeof VttPingDrawingEngine !== 'undefined') {
-                    activeStroke = VttPingDrawingEngine.createStroke({ color: '#66FCF1', size: 3 });
+                    activeStroke = VttPingDrawingEngine.createStroke({ color: '#F5C451', size: 3 });
                     VttPingDrawingEngine.addPointToStroke(activeStroke, worldPos.x, worldPos.y);
                 }
                 return;
@@ -1532,10 +1532,10 @@
             const distMeters = ((distPx / state.gridSize) * 1.5).toFixed(1);
             const squares = Math.round(distPx / state.gridSize);
             rulerSvg.innerHTML = `
-                <line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="#66FCF1" stroke-width="3" stroke-dasharray="6,4" />
-                <circle cx="${p1.x}" cy="${p1.y}" r="5" fill="#66FCF1" />
-                <circle cx="${p2.x}" cy="${p2.y}" r="5" fill="#66FCF1" />
-                <rect x="${(p1.x + p2.x) / 2 - 45}" y="${(p1.y + p2.y) / 2 - 15}" width="90" height="24" rx="6" fill="rgba(11,15,25,0.9)" stroke="#66FCF1" stroke-width="1" />
+                <line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="#F5C451" stroke-width="3" stroke-dasharray="6,4" />
+                <circle cx="${p1.x}" cy="${p1.y}" r="5" fill="#F5C451" />
+                <circle cx="${p2.x}" cy="${p2.y}" r="5" fill="#F5C451" />
+                <rect x="${(p1.x + p2.x) / 2 - 45}" y="${(p1.y + p2.y) / 2 - 15}" width="90" height="24" rx="6" fill="rgba(16, 11, 8, 0.9)" stroke="#F5C451" stroke-width="1" />
                 <text x="${(p1.x + p2.x) / 2}" y="${(p1.y + p2.y) / 2 + 2}" fill="#ffffff" font-size="11" font-weight="bold" font-family="Cinzel" text-anchor="middle">${distMeters}m (${squares}q)</text>
             `;
         }
@@ -1571,14 +1571,14 @@
         function handleTacticalPing(screenX, screenY) {
             const worldPos = screenToWorld(screenX, screenY);
             const author = p2pNet ? p2pNet.playerName : 'Mestre';
-            const pingColor = (p2pNet && !p2pNet.isHost) ? '#a855f7' : '#66FCF1';
+            const pingColor = (p2pNet && !p2pNet.isHost) ? '#a855f7' : '#F5C451';
 
             spawnVisualPing(worldPos.x, worldPos.y, author, pingColor);
 
             broadcastP2P('TACTICAL_PING', { x: worldPos.x, y: worldPos.y, author, color: pingColor });
         }
 
-        function spawnVisualPing(x, y, author, color = '#66FCF1') {
+        function spawnVisualPing(x, y, author, color = '#F5C451') {
             if (!pingsLayer) return;
             const pingEl = document.createElement('div');
             pingEl.className = 'vtt-tactical-ping';
@@ -1588,7 +1588,7 @@
                 <div class="ping-ripple" style="border: 2.5px solid ${color};"></div>
                 <div class="ping-ripple" style="border: 1.5px solid ${color}; animation-delay: 0.4s;"></div>
                 <div style="width: 14px; height: 14px; border-radius: 50%; background: ${color}; box-shadow: 0 0 14px ${color}; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);"></div>
-                <div style="position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: rgba(11,15,25,0.95); border: 1px solid ${color}; color: #ffffff; padding: 1px 7px; border-radius: 4px; font-size: 10px; font-family: Cinzel; font-weight: bold; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,0.8);">${escapeHtml(author)}</div>
+                <div style="position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: rgba(16, 11, 8, 0.95); border: 1px solid ${color}; color: #ffffff; padding: 1px 7px; border-radius: 4px; font-size: 10px; font-family: Cinzel; font-weight: bold; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,0.8);">${escapeHtml(author)}</div>
             `;
             pingsLayer.appendChild(pingEl);
 
@@ -1608,7 +1608,7 @@
             let color = '#ef4444';
             let icon = '💥';
             if (type === 'heal') { color = '#34d399'; icon = '💚'; }
-            else if (type === 'mana') { color = '#38bdf8'; icon = '✨'; }
+            else if (type === 'mana') { color = '#E5B84B'; icon = '✨'; }
             else if (type === 'crit') { color = '#fbbf24'; icon = '⚡'; }
             else if (type === 'fumble') { color = '#c084fc'; icon = '💀'; }
 
@@ -1635,7 +1635,7 @@
             }
             el.style.width = `${token.size * state.gridSize - 4}px`;
             el.style.height = `${token.size * state.gridSize - 4}px`;
-            el.style.border = `2.5px solid ${token.color || '#66FCF1'}`;
+            el.style.border = `2.5px solid ${token.color || '#F5C451'}`;
             el.style.left = `${token.x}px`;
             el.style.top = `${token.y}px`;
             const hpPercent = Math.max(0, Math.min(100, (token.hp / token.maxHp) * 100));
@@ -1706,7 +1706,7 @@
         function spawnPlayerToken(name, hp, pe, avatar, characterId = null) {
             const id = generateTokenId();
             const center = screenToWorld(viewport.clientWidth / 2, viewport.clientHeight / 2);
-            const token = { id, characterId, name, hp, maxHp: hp, pe, maxPe: pe, avatar, color: '#66FCF1', size: 1, x: Math.round(center.x / state.gridSize) * state.gridSize + 2, y: Math.round(center.y / state.gridSize) * state.gridSize + 2, conditions: [] };
+            const token = { id, characterId, name, hp, maxHp: hp, pe, maxPe: pe, avatar, color: '#F5C451', size: 1, x: Math.round(center.x / state.gridSize) * state.gridSize + 2, y: Math.round(center.y / state.gridSize) * state.gridSize + 2, conditions: [] };
             state.tokens[id] = token;
             createTokenElement(token, true);
             addCombatant(token, true);
@@ -1987,7 +1987,7 @@
             state.combatants.forEach((c, idx) => {
                 const isActive = idx === state.currentTurnIndex;
                 const row = document.createElement('div');
-                row.className = `p-2 rounded-lg border flex items-center justify-between cursor-pointer transition ${isActive ? 'bg-cyan-950/70 border-cyan-400 shadow-[0_0_15px_rgba(102,252,241,0.2)]' : 'bg-slate-900 border-slate-700'}`;
+                row.className = `p-2 rounded-lg border flex items-center justify-between cursor-pointer transition ${isActive ? 'bg-cyan-950/70 border-cyan-400 shadow-[0_0_15px_rgba(212, 165, 83, 0.2)]' : 'bg-slate-900 border-slate-700'}`;
                 row.onclick = () => selectToken(c.id);
                 row.innerHTML = `<div class="flex items-center gap-2"><img src="${c.avatar}" class="w-7 h-7 rounded-full object-cover border ${isActive ? 'border-cyan-400' : 'border-slate-600'}"><div><div class="text-xs font-cinzel font-bold ${isActive ? 'text-cyan-300' : 'text-gray-200'}">${c.name}</div><div class="text-[10px] text-gray-400">Iniciativa: <strong>${c.init}</strong></div></div></div>${isActive ? '<span class="text-[10px] font-bold px-2 py-0.5 bg-cyan-400 text-black rounded font-cinzel">TURNO</span>' : ''}`;
                 list.appendChild(row);

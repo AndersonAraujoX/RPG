@@ -258,19 +258,19 @@
             const pathsRows = Object.keys(skills).map(k => {
                 const lvl = skills[k];
                 const spec = specializations[k] ? `(Aspecto: ${specializations[k]})` : '';
-                return `<tr><td style="padding:6px 12px; border-bottom:1px solid #334155; text-transform:capitalize;">${k} ${spec}</td><td style="padding:6px 12px; border-bottom:1px solid #334155; font-weight:bold; color:#fbbf24;">Nível ${lvl}</td></tr>`;
+                return `<tr><td style="padding:6px 12px; border-bottom:1px solid #3A2C21; text-transform:capitalize;">${k} ${spec}</td><td style="padding:6px 12px; border-bottom:1px solid #3A2C21; font-weight:bold; color:#fbbf24;">Nível ${lvl}</td></tr>`;
             }).join('');
 
             const circlesList = masteredCircles.map(c => `
-                <div style="border:1px solid rgba(102,252,241,0.3); background:#0f172a; border-radius:8px; padding:10px; margin-bottom:8px;">
-                    <div style="display:flex; justify-content:space-between; font-weight:bold; color:#67e8f9;">
+                <div style="border:1px solid rgba(212, 165, 83, 0.3); background:#16110D; border-radius:8px; padding:10px; margin-bottom:8px;">
+                    <div style="display:flex; justify-content:space-between; font-weight:bold; color:#F5D061;">
                         <span>${c.name || c.id}</span>
                         <span style="font-size:11px; color:#fbbf24;">${c.tier || 'CÍRCULO'}</span>
                     </div>
-                    <div style="font-size:11px; color:#cbd5e1; margin-top:4px;">Caminhos: ${(c.paths || []).join(' + ')}</div>
-                    <div style="font-size:11px; color:#94a3b8; margin-top:2px;">${c.desc || ''}</div>
+                    <div style="font-size:11px; color:#E5D8C3; margin-top:4px;">Caminhos: ${(c.paths || []).join(' + ')}</div>
+                    <div style="font-size:11px; color:#C2B39B; margin-top:2px;">${c.desc || ''}</div>
                 </div>
-            `).join('') || '<div style="color:#64748b; font-style:italic;">Nenhum círculo registrado no compêndio pessoal.</div>';
+            `).join('') || '<div style="color:#85735C; font-style:italic;">Nenhum círculo registrado no compêndio pessoal.</div>';
 
             return `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -278,9 +278,9 @@
     <meta charset="UTF-8">
     <title>Grimório Arcano — ${charName}</title>
     <style>
-        body { font-family: 'Cinzel', serif, system-ui; background: #030712; color: #f8fafc; padding: 24px; margin: 0; }
-        .header { text-align: center; border-bottom: 2px solid #06b6d4; padding-bottom: 16px; margin-bottom: 24px; }
-        .section-title { color: #fbbf24; border-bottom: 1px solid #1e293b; padding-bottom: 6px; margin-top: 20px; font-size: 16px; }
+        body { font-family: 'Cinzel', serif, system-ui; background: #0D0906; color: #f8fafc; padding: 24px; margin: 0; }
+        .header { text-align: center; border-bottom: 2px solid #D4A553; padding-bottom: 16px; margin-bottom: 24px; }
+        .section-title { color: #fbbf24; border-bottom: 1px solid #241B14; padding-bottom: 6px; margin-top: 20px; font-size: 16px; }
         @media print {
             body { background: #ffffff !important; color: #000000 !important; }
             .section-title { color: #000000 !important; border-color: #cccccc !important; }
@@ -291,7 +291,7 @@
 <body>
     <div class="header">
         <h1 style="margin:0; font-size:24px; letter-spacing:1px;">GRIMÓRIO DE CÍRCULOS MÁGICOS</h1>
-        <div style="font-size:13px; color:#94a3b8; margin-top:6px;">Campanha de Kuar-Tor &bull; Conjurador: <strong>${charName}</strong></div>
+        <div style="font-size:13px; color:#C2B39B; margin-top:6px;">Campanha de Kuar-Tor &bull; Conjurador: <strong>${charName}</strong></div>
     </div>
     <div class="section-title">CAMINHOS PRIMÁRIOS DOMINADOS</div>
     <table style="width:100%; border-collapse:collapse; font-size:13px; margin-top:8px;">
