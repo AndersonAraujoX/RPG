@@ -5,28 +5,29 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Maleta Tática — Inventário em Grade · Kuar-Tor (+2d6)</title>
     <link rel="stylesheet" href="tailwind.css">
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../src/styles/theme.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="../src/core/item-catalog-engine.js"></script>
     <script src="../src/core/grid-inventory-engine.js"></script>
     <style>
-        body { background:#04070d; color:#cbd5e1; font-family:'Inter',sans-serif; }
-        .font-cinzel { font-family:'Cinzel',serif; }
+        body { background:var(--kt-void); color:var(--kt-parchment); font-family:var(--font-body); }
+        .font-cinzel { font-family:var(--font-display); }
         :root { --cell: 48px; }
-        #case-grid { position:relative; display:grid; gap:2px; background:#0b1220; padding:6px; border:2px solid #475569; border-radius:10px; width:max-content; box-shadow:0 0 25px rgba(0,0,0,.7) inset; }
-        .cell { width:var(--cell); height:var(--cell); background:rgba(30,41,59,.55); border:1px solid rgba(100,116,139,.35); }
-        .cell.ok { background:rgba(16,185,129,.35); border-color:#10b981; }
-        .cell.bad { background:rgba(239,68,68,.35); border-color:#ef4444; }
-        .placed { position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; font-size:10px; line-height:1.1; padding:2px; cursor:grab; border:2px solid; border-radius:6px; overflow:hidden; user-select:none; z-index:2; }
-        .placed.selected { box-shadow:0 0 0 2px #fde047, 0 0 14px #fde047; }
-        .cat-Armas { background:rgba(127,29,29,.75); border-color:#f87171; }
-        .cat-Armaduras { background:rgba(30,58,138,.75); border-color:#60a5fa; }
-        .cat-Escudos { background:rgba(21,94,117,.75); border-color:#22d3ee; }
-        .cat-Consumíveis { background:rgba(20,83,45,.75); border-color:#4ade80; }
-        .cat-Aventura { background:rgba(120,53,15,.75); border-color:#fbbf24; }
-        .cat-default { background:rgba(51,65,85,.8); border-color:#94a3b8; }
+        #case-grid { position:relative; display:grid; gap:2px; background:var(--kt-obsidian); padding:8px; border:2px solid var(--kt-border-gold); border-radius:var(--kt-radius-md); width:max-content; box-shadow:0 0 28px rgba(0,0,0,.78) inset, 0 12px 30px -12px rgba(0,0,0,.85); }
+        .cell { width:var(--cell); height:var(--cell); background:rgba(24,35,56,.62); border:1px solid rgba(148,163,184,.28); border-radius:3px; }
+        .cell.ok { background:rgba(22,163,74,.38); border-color:var(--kt-success); }
+        .cell.bad { background:rgba(220,38,38,.38); border-color:var(--kt-danger); }
+        .placed { position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; font-size:11px; line-height:1.15; padding:2px; cursor:grab; border:2px solid; border-radius:var(--kt-radius-sm); overflow:hidden; user-select:none; z-index:2; color:#f8fafc; }
+        .placed.selected { box-shadow:0 0 0 2px var(--kt-gold), 0 0 14px rgba(253,200,0,.65); }
+        .cat-Armas { background:rgba(127,29,29,.82); border-color:#f87171; }
+        .cat-Armaduras { background:rgba(2,80,204,.55); border-color:#60a5fa; }
+        .cat-Escudos { background:rgba(21,94,117,.82); border-color:var(--kt-arcane); }
+        .cat-Consumíveis { background:rgba(22,101,52,.82); border-color:#4ade80; }
+        .cat-Aventura { background:rgba(120,53,15,.82); border-color:var(--kt-gold); }
+        .cat-default { background:rgba(24,35,56,.9); border-color:var(--kt-muted); }
         .pal-item { cursor:grab; }
-        table td, table th { padding:4px 8px; border-bottom:1px solid #1e293b; }
+        table td, table th { padding:6px 10px; border-bottom:1px solid var(--kt-border); }
     </style>
 </head>
 <body class="p-4 md:p-8">

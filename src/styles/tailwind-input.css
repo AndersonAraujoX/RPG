@@ -3,8 +3,13 @@
 @source "../../public/*.html";
 
 @theme {
-  --color-rpg-black: #0B0C10;
-  --color-rpg-cyan: #66FCF1;
-  --color-rpg-slate: #1F2833;
-  --color-rpg-silver: #C5C6C7;
+  --color-rpg-black: #04070D;
+  --color-rpg-cyan: #38E8DF;
+  --color-rpg-slate: #0C1322;
+  --color-rpg-silver: #E5E7EB;
+  --color-kt-void: #04070D;
+  --color-kt-obsidian: #0C1322;
+  --color-kt-iron: #182338;
+  --color-kt-cobalt: #0250CC;
+  --color-kt-gold: #FDC800;
 }
