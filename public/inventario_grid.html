@@ -9,6 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Cinzel+Decorative:wght@700;900&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="../src/core/item-catalog-engine.js"></script>
+    <script src="../src/core/character-inventory-bridge.js"></script>
     <script src="../src/core/grid-inventory-engine.js"></script>
     <style>
         body { background:var(--kt-hearth); color:var(--kt-parchment); font-family:var(--font-body); }
@@ -550,6 +551,48 @@
     $('for-input').addEventListener('change', onAttrChange);
     $('con-input').addEventListener('change', onAttrChange);
 
+    function getLegacyListForCharacter(char) {
+        if (!char || !char.sheetData) return [];
+        if (Array.isArray(char.sheetData.inventory) && char.sheetData.inventory.length > 0) {
+            return char.sheetData.inventory;
+        }
+        const eqText = char.sheetData.equipment || char.sheetData.equipamento || '';
+        if (eqText && typeof CharacterInventoryBridge !== 'undefined' && typeof CharacterInventoryBridge.parseEquipmentTextToInventory === 'function') {
+            return CharacterInventoryBridge.parseEquipmentTextToInventory(eqText);
+        }
+        return [];
+    }
+
+    function migrateCharacterIfNeeded(charId, showFeedback) {
+        const char = charactersMap[charId];
+        if (!char || inv.items.length > 0) return;
+        const migKey = charId ? `kuartor_grid_migrated_${charId}` : 'kuartor_grid_migrated';
+        try {
+            if (localStorage.getItem(migKey) === '1') return;
+        } catch (e) {}
+
+        const list = getLegacyListForCharacter(char);
+        if (!list.length) return;
+
+        const res = G.importItemsFromSheetInventory(inv, list, resolve, {
+            catalog,
+            createMissingCustom: true
+        });
+        inv = res.inv;
+        if (res.createdCustomItems && res.createdCustomItems.length > 0) {
+            res.createdCustomItems.forEach(ci => {
+                if (!customItems.some(x => x && x.id === ci.id)) customItems.unshift(ci);
+            });
+            try { localStorage.setItem(CUSTOM_ITEMS_KEY, JSON.stringify(customItems)); } catch (e) {}
+            buildPalette();
+        }
+        try { localStorage.setItem(migKey, '1'); } catch (e) {}
+        save();
+        if (showFeedback && res.importedCount > 0) {
+            msg(`✅ ${res.importedCount} item(ns) antigo(s) migrado(s) para a maleta.${res.skippedCount > 0 ? ` (${res.skippedCount} sem espaço)` : ''}`);
+        }
+    }
+
     function selectCharacter(id) {
         save();
         activeCharacterId = id;
@@ -558,6 +601,7 @@
         loadInventoryForCurrentCharacter();
         selectedUid = null;
         msg('');
+        migrateCharacterIfNeeded(activeCharacterId, true);
         render();
     }
 
@@ -567,9 +611,23 @@
 
     $('btn-import-sheet').addEventListener('click', () => {
         const char = charactersMap[activeCharacterId];
-        if (!char || !Array.isArray(char.sheetData.inventory)) return;
-        const res = G.importItemsFromSheetInventory(inv, char.sheetData.inventory, resolve);
+        const list = getLegacyListForCharacter(char);
+        if (!list.length) {
+            msg('Nenhum item encontrado na ficha selecionada.');
+            return;
+        }
+        const res = G.importItemsFromSheetInventory(inv, list, resolve, {
+            catalog,
+            createMissingCustom: true
+        });
         inv = res.inv;
+        if (res.createdCustomItems && res.createdCustomItems.length > 0) {
+            res.createdCustomItems.forEach(ci => {
+                if (!customItems.some(x => x && x.id === ci.id)) customItems.unshift(ci);
+            });
+            try { localStorage.setItem(CUSTOM_ITEMS_KEY, JSON.stringify(customItems)); } catch (e) {}
+            buildPalette();
+        }
         save();
         render();
         msg(`✅ ${res.importedCount} item(ns) importado(s) da ficha.${res.skippedCount > 0 ? ` (${res.skippedCount} não couberam ou foram ignorados)` : ''}`);
@@ -584,6 +642,7 @@
     loadCharacters();
     syncCharacterUI();
     loadInventoryForCurrentCharacter();
+    migrateCharacterIfNeeded(activeCharacterId, true);
     buildPalette();
     buildTables();
     render();

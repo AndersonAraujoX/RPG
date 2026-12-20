@@ -237,6 +237,23 @@ QUnit.module('GridInventoryEngine — Maleta Tática (AAA)', function () {
         const overflowRes = G.importItemsFromSheetInventory(tinyInv, largeItems, resolve);
         assert.equal(overflowRes.importedCount, 1, 'Primeira espada cabe (rotacionada 4x1)');
         assert.equal(overflowRes.skippedCount, 1, 'Segunda espada não cabe e foi contada como skipped');
+
+        // Migração legada com options: resolve por nome normalizado e cria item customizado se não existir
+        G.clearCustomItems();
+        const legacyInv = G.createInventory(8, 6);
+        const legacyList = [
+            { id: 'legacy_1', name: 'Espada Longa', quantity: 1 },
+            { id: 'legacy_2', name: 'Amuleto Antigo do Pai', category: 'Acessórios', quantity: 1 }
+        ];
+        const migRes = G.importItemsFromSheetInventory(legacyInv, legacyList, resolve, {
+            catalog: items,
+            createMissingCustom: true
+        });
+        assert.equal(migRes.importedCount, 2, 'Ambos os itens legados (oficial por nome + customizado) foram importados');
+        assert.equal(migRes.skippedCount, 0, 'Nenhum item legado foi descartado');
+        assert.equal(migRes.createdCustomItems.length, 1, '1 item customizado criado para o amuleto legado');
+        assert.equal(migRes.createdCustomItems[0].name, 'Amuleto Antigo do Pai');
+        G.clearCustomItems();
     });
 
     QUnit.test('12. Caminho Feliz: criação de item customizado com opção 1x1 para consumíveis (createCustomItem e getFootprint) (AAA)', function (assert) {

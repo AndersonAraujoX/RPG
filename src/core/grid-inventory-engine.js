@@ -348,32 +348,77 @@
     /**
      * Importa itens de uma lista de inventário de ficha (ex: bridge de equipamentos)
      * adicionando-os na maleta nos primeiros espaços disponíveis.
+     * Suporta `options` opcional para resolver itens legados por nome no catálogo
+     * ou criar itens customizados quando não existirem no catálogo oficial.
      * @param {Object} inv Estado atual da maleta.
      * @param {Array} sheetInventory Lista de itens da ficha.
      * @param {Function} resolveItem Função para resolver item por ID.
-     * @returns {{ inv: Object, importedCount: number, skippedCount: number }}
+     * @param {Object} [options]
+     * @param {Array<Object>} [options.catalog] Catálogo opcional para match por nome normalizado.
+     * @param {boolean} [options.createMissingCustom=false] Se true, cria itens customizados para entradas com nome desconhecido.
+     * @returns {{ inv: Object, importedCount: number, skippedCount: number, createdCustomItems: Array<Object> }}
      */
-    function importItemsFromSheetInventory(inv, sheetInventory, resolveItem) {
+    function importItemsFromSheetInventory(inv, sheetInventory, resolveItem, options) {
         assertInventory(inv);
         if (!Array.isArray(sheetInventory) || typeof resolveItem !== 'function') {
-            return { inv, importedCount: 0, skippedCount: 0 };
+            return { inv, importedCount: 0, skippedCount: 0, createdCustomItems: [] };
         }
+        const opts = (options && typeof options === 'object') ? options : {};
+        const catalogList = Array.isArray(opts.catalog) ? opts.catalog : [];
+        const createMissing = Boolean(opts.createMissingCustom);
+
         let currentInv = inv;
         let importedCount = 0;
         let skippedCount = 0;
+        const createdCustomItems = [];
+        const maxUnits = Math.max(1, inv.cols * inv.rows);
 
         for (const rawItem of sheetInventory) {
-            if (!rawItem) continue;
+            if (!rawItem || typeof rawItem !== 'object') continue;
             const itemId = rawItem.id || rawItem.itemId;
-            const item = itemId ? resolveItem(itemId) : null;
+            const rawName = String(rawItem.name || '').trim();
+
+            let item = itemId ? resolveItem(itemId) : null;
+
+            // Match por nome normalizado no catálogo (ex.: itens legados com ID legacy_*)
+            if (!item && rawName && catalogList.length > 0) {
+                const targetName = normalize(rawName);
+                item = catalogList.find(it => it && normalize(it.name) === targetName) || null;
+            }
+
+            // Fallback opcional: cria item customizado para não perder item legado do jogador
+            if (!item && createMissing && rawName) {
+                try {
+                    const customData = {
+                        id: (itemId && !String(itemId).startsWith('legacy_')) ? itemId : undefined,
+                        name: rawName,
+                        category: rawItem.category || 'Aventura',
+                        type: rawItem.type || 'Item Geral',
+                        w: rawItem.w,
+                        h: rawItem.h,
+                        weight: rawItem.weight,
+                        desc: rawItem.description || rawItem.desc || '',
+                        damage: rawItem.damage || null,
+                        defenseBonus: rawItem.defenseBonus || 0,
+                        armorReduction: rawItem.armorValue || rawItem.armorReduction || 0
+                    };
+                    item = registerCustomItem(customData);
+                    createdCustomItems.push(item);
+                } catch (_err) {
+                    item = null;
+                }
+            }
+
             if (!item) {
                 skippedCount++;
                 continue;
             }
-            const qty = Math.max(1, parseInt(rawItem.quantity || rawItem.qtd || 1) || 1);
+
+            const qty = Math.min(maxUnits, Math.max(1, parseInt(rawItem.quantity || rawItem.qtd || 1, 10) || 1));
+            const localResolve = id => (id === item.id ? item : resolveItem(id));
             for (let q = 0; q < qty; q++) {
                 try {
-                    currentInv = autoPlace(currentInv, item, resolveItem);
+                    currentInv = autoPlace(currentInv, item, localResolve);
                     importedCount++;
                 } catch (e) {
                     skippedCount++;
@@ -381,7 +426,7 @@
             }
         }
 
-        return { inv: currentInv, importedCount, skippedCount };
+        return { inv: currentInv, importedCount, skippedCount, createdCustomItems };
     }
 
     let customItemsRegistry = [];
