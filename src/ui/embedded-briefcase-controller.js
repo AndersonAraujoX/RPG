@@ -974,10 +974,183 @@
         }
     }
 
+    /**
+     * Migra em lote TODAS as fichas salvas em localStorage (kuar_tor_saved_sheets e
+     * kuartor_active_vtt_character) para a Maleta Tática e os 5 slots corporais.
+     * Idempotente: ignora fichas já migradas ou sem itens antigos, salvo se `force: true`.
+     * @param {Object} options
+     * @param {Object} options.gridEngine - GridInventoryEngine (obrigatório).
+     * @param {Object} [options.catalogEngine] - ItemCatalogEngine.
+     * @param {Storage|null} [options.storage] - Storage compatível (padrão: localStorage).
+     * @param {Function} [options.parseEquipmentText] - Parser de texto legado de equipamentos.
+     * @param {Function} [options.syncSheetFn] - Sincronizador opcional (sheetObj, flatList).
+     * @param {boolean} [options.force=false] - Se true, força migração mesmo se já marcada.
+     * @returns {{ sheetsChecked: number, sheetsMigrated: number, totalEquipped: number, totalPlaced: number, totalSkipped: number, details: Array<Object> }}
+     */
+    function migrateAllSavedSheets(options = {}) {
+        if (!options || !options.gridEngine) {
+            throw new Error('GridInventoryEngine é obrigatório para migrateAllSavedSheets.');
+        }
+
+        const gridEngine = options.gridEngine;
+        const catalogEngine = options.catalogEngine || null;
+        const storage = options.storage !== undefined
+            ? options.storage
+            : (typeof localStorage !== 'undefined' ? localStorage : null);
+        const parseEquipmentText = typeof options.parseEquipmentText === 'function'
+            ? options.parseEquipmentText
+            : null;
+        const syncSheetFn = typeof options.syncSheetFn === 'function'
+            ? options.syncSheetFn
+            : null;
+        const force = Boolean(options.force);
+        const sheetsKey = options.sheetsKey || 'kuar_tor_saved_sheets';
+        const activeVttKey = options.activeVttKey || 'kuartor_active_vtt_character';
+
+        const summary = {
+            sheetsChecked: 0,
+            sheetsMigrated: 0,
+            totalEquipped: 0,
+            totalPlaced: 0,
+            totalSkipped: 0,
+            details: []
+        };
+
+        if (!storage || typeof storage.getItem !== 'function') {
+            return summary;
+        }
+
+        const processedIds = new Set();
+
+        function extractLegacyItems(sheetObj) {
+            if (!sheetObj || typeof sheetObj !== 'object') return [];
+            if (Array.isArray(sheetObj.inventory) && sheetObj.inventory.length > 0) {
+                return sheetObj.inventory.slice();
+            }
+            const eqText = sheetObj.equipment || sheetObj.equipamento || '';
+            if (eqText && parseEquipmentText) {
+                try {
+                    const parsed = parseEquipmentText(eqText);
+                    return Array.isArray(parsed) ? parsed : [];
+                } catch (_err) {
+                    return [];
+                }
+            }
+            return [];
+        }
+
+        function migrateOne(charId, sheetObj) {
+            if (!sheetObj || typeof sheetObj !== 'object') return false;
+            const legacyItems = extractLegacyItems(sheetObj);
+            if (legacyItems.length === 0) return false;
+
+            const attrs = typeof gridEngine.extractAttributesFromSheet === 'function'
+                ? gridEngine.extractAttributesFromSheet(sheetObj)
+                : { forVal: clampAttr(sheetObj.for, 2), conVal: clampAttr(sheetObj.con, 2) };
+
+            const tempCtrl = new EmbeddedBriefcaseController({
+                gridEngine,
+                catalogEngine,
+                storage,
+                characterId: charId,
+                forVal: attrs.forVal,
+                conVal: attrs.conVal
+            });
+
+            const mig = tempCtrl.migrateLegacyInventory(legacyItems, { force });
+            if (!mig.migrated) return false;
+
+            const flatList = tempCtrl.toFlatInventoryList();
+            sheetObj.inventory = flatList;
+            if (syncSheetFn) {
+                try {
+                    syncSheetFn(sheetObj, flatList);
+                } catch (_err) {}
+            }
+
+            summary.sheetsMigrated += 1;
+            summary.totalEquipped += mig.equippedCount;
+            summary.totalPlaced += mig.placedCount;
+            summary.totalSkipped += mig.skippedCount;
+            summary.details.push({
+                id: String(charId),
+                name: String(sheetObj.charName || sheetObj.name || charId),
+                equippedCount: mig.equippedCount,
+                placedCount: mig.placedCount,
+                skippedCount: mig.skippedCount
+            });
+            return true;
+        }
+
+        // 1) Migra todas as fichas em kuar_tor_saved_sheets
+        let savedSheets = null;
+        try {
+            const rawSheets = storage.getItem(sheetsKey);
+            if (rawSheets) {
+                const parsed = JSON.parse(rawSheets);
+                if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                    savedSheets = parsed;
+                }
+            }
+        } catch (_err) {
+            savedSheets = null;
+        }
+
+        if (savedSheets) {
+            let dirty = false;
+            Object.entries(savedSheets).forEach(([key, entry]) => {
+                if (!entry || typeof entry !== 'object') return;
+                const charId = String(entry.id || key).trim();
+                if (!charId) return;
+                const sheetObj = (entry.sheetData && typeof entry.sheetData === 'object') ? entry.sheetData : entry;
+                summary.sheetsChecked += 1;
+                processedIds.add(charId);
+                if (migrateOne(charId, sheetObj)) {
+                    dirty = true;
+                }
+            });
+
+            if (dirty && typeof storage.setItem === 'function') {
+                try {
+                    storage.setItem(sheetsKey, JSON.stringify(savedSheets));
+                } catch (_err) {}
+            }
+        }
+
+        // 2) Migra personagem ativo do VTT se ainda não estiver na lista acima
+        let activeVtt = null;
+        try {
+            const rawVtt = storage.getItem(activeVttKey);
+            if (rawVtt) {
+                const parsedVtt = JSON.parse(rawVtt);
+                if (parsedVtt && typeof parsedVtt === 'object' && !Array.isArray(parsedVtt)) {
+                    activeVtt = parsedVtt;
+                }
+            }
+        } catch (_err) {
+            activeVtt = null;
+        }
+
+        if (activeVtt) {
+            const vttId = String(activeVtt.id || 'active_vtt_char').trim();
+            if (vttId && !processedIds.has(vttId)) {
+                summary.sheetsChecked += 1;
+                if (migrateOne(vttId, activeVtt) && typeof storage.setItem === 'function') {
+                    try {
+                        storage.setItem(activeVttKey, JSON.stringify(activeVtt));
+                    } catch (_err) {}
+                }
+            }
+        }
+
+        return summary;
+    }
+
     EmbeddedBriefcaseController.EQUIPPED_SLOTS = EQUIPPED_SLOTS;
     EmbeddedBriefcaseController.isItemEquippable = isItemEquippable;
     EmbeddedBriefcaseController.getCompatibleSlots = getCompatibleSlots;
     EmbeddedBriefcaseController.resolveSlotForItem = resolveSlotForItem;
+    EmbeddedBriefcaseController.migrateAllSavedSheets = migrateAllSavedSheets;
 
     return EmbeddedBriefcaseController;
 }));

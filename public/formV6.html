@@ -4703,6 +4703,25 @@
                 const ctrl = getController();
                 if (!ctrl) return;
 
+                // Migra automaticamente todas as fichas antigas salvas no navegador para a Maleta Tática
+                if (typeof EmbeddedBriefcaseController !== 'undefined' && typeof EmbeddedBriefcaseController.migrateAllSavedSheets === 'function') {
+                    try {
+                        const batch = EmbeddedBriefcaseController.migrateAllSavedSheets({
+                            gridEngine: GridInventoryEngine,
+                            catalogEngine: typeof ItemCatalogEngine !== 'undefined' ? ItemCatalogEngine : null,
+                            parseEquipmentText: typeof CharacterInventoryBridge !== 'undefined'
+                                ? text => CharacterInventoryBridge.parseEquipmentTextToInventory(text)
+                                : null,
+                            syncSheetFn: typeof CharacterInventoryBridge !== 'undefined'
+                                ? (sheetObj, list) => CharacterInventoryBridge.syncSheetWithInventory(sheetObj, list)
+                                : null
+                        });
+                        if (batch.sheetsMigrated > 0) {
+                            setBriefcaseMsg(`Migração automática: ${batch.sheetsMigrated} ficha(s) atualizada(s) (${batch.totalEquipped} equipado(s), ${batch.totalPlaced} na maleta).`);
+                        }
+                    } catch (_err) {}
+                }
+
                 const sizeSelect = document.getElementById('sheetCustomItemSize');
                 const customDims = document.getElementById('sheetCustomSizeInputs');
                 if (sizeSelect && customDims && !sizeSelect.dataset.bound) {

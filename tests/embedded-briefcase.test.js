@@ -610,4 +610,181 @@ QUnit.module('EmbeddedBriefcaseController — Maleta Tática na Ficha (AAA)', fu
         assert.ok(formHtml.includes('ctrl.migrateLegacyInventory(legacyList)'), 'formV6.html executa migração automática ao carregar ficha');
         assert.ok(formHtml.includes('if (ctrl.hasAnyItems() || legacyList.length === 0)'), 'formV6.html não apaga itens antigos quando a maleta estiver vazia');
     });
+
+    QUnit.test('15. Migração em Lote (Caminho Feliz): migrateAllSavedSheets converte todas as fichas e personagem ativo (AAA)', function (assert) {
+        // Arrange
+        const Bridge = require('../src/core/character-inventory-bridge');
+        const storage = createMockStorage();
+        const syncedCalls = [];
+
+        const savedSheets = {
+            hero_alpha: {
+                id: 'hero_alpha',
+                sheetData: {
+                    charName: 'Alpha',
+                    for: 3,
+                    con: 2,
+                    inventory: [
+                        { id: 'a1', name: 'Espada Longa', category: 'Armas', isEquipped: true, slot: 'mainHand', quantity: 1 },
+                        { id: 'a2', name: 'Poção de Sangue', category: 'Consumíveis', isEquipped: false, quantity: 2 }
+                    ]
+                }
+            },
+            hero_beta: {
+                id: 'hero_beta',
+                charName: 'Beta',
+                for: 2,
+                con: 2,
+                equipment: 'Escudo de Aço\nMochila: Tocha (2x)'
+            }
+        };
+
+        const activeVtt = {
+            id: 'hero_gamma',
+            charName: 'Gamma',
+            for: 1,
+            con: 1,
+            inventory: [
+                { id: 'g1', name: 'Adaga de Aço', category: 'Armas', isEquipped: false, quantity: 1 }
+            ]
+        };
+
+        storage.setItem('kuar_tor_saved_sheets', JSON.stringify(savedSheets));
+        storage.setItem('kuartor_active_vtt_character', JSON.stringify(activeVtt));
+
+        // Act
+        const result = EmbeddedBriefcaseController.migrateAllSavedSheets({
+            gridEngine: GridInventoryEngine,
+            catalogEngine: ItemCatalogEngine,
+            storage,
+            parseEquipmentText: Bridge.parseEquipmentTextToInventory,
+            syncSheetFn: (sheetObj, flatList) => syncedCalls.push({ name: sheetObj.charName, count: flatList.length })
+        });
+
+        // Assert: resumo geral
+        assert.strictEqual(result.sheetsChecked, 3, 'Deve verificar as 2 fichas salvas + 1 personagem ativo distinto');
+        assert.strictEqual(result.sheetsMigrated, 3, 'Deve migrar todas as 3 fichas com itens legados');
+        assert.strictEqual(result.totalEquipped, 1, 'Espada Longa de Alpha equipada em mainHand');
+        assert.ok(result.totalPlaced >= 4, 'Deve guardar poções, itens de Beta e adaga de Gamma nas grades');
+        assert.strictEqual(result.totalSkipped, 0, 'Nenhum item deve ser ignorado/perdido');
+        assert.strictEqual(result.details.length, 3, 'Detalhes incluem os 3 personagens migrados');
+        assert.strictEqual(syncedCalls.length, 3, 'syncSheetFn deve ser chamado para cada ficha migrada');
+
+        // Assert: persistência individual por personagem
+        const alphaEquipped = JSON.parse(storage.getItem('kuartor_grid_equipped_hero_alpha'));
+        const alphaInv = JSON.parse(storage.getItem('kuartor_grid_inventory_hero_alpha'));
+        const gammaInv = JSON.parse(storage.getItem('kuartor_grid_inventory_hero_gamma'));
+        const updatedSheets = JSON.parse(storage.getItem('kuar_tor_saved_sheets'));
+        const updatedVtt = JSON.parse(storage.getItem('kuartor_active_vtt_character'));
+
+        assert.strictEqual(alphaEquipped.mainHand.name, 'Espada Longa', 'Alpha mantém Espada Longa equipada');
+        assert.strictEqual(alphaInv.items.length, 2, 'Alpha mantém 2 poções na maleta');
+        assert.strictEqual(gammaInv.items.length, 1, 'Gamma mantém Adaga de Aço na maleta');
+        assert.ok(Array.isArray(updatedSheets.hero_alpha.sheetData.inventory), 'Ficha salva de Alpha atualizada com inventory achatado');
+        assert.ok(Array.isArray(updatedSheets.hero_beta.inventory) && updatedSheets.hero_beta.inventory.length >= 1, 'Ficha salva de Beta ganhou inventory achatado');
+        assert.ok(Array.isArray(updatedVtt.inventory) && updatedVtt.inventory.length === 1, 'Personagem ativo VTT atualizado');
+    });
+
+    QUnit.test('16. Migração em Lote (Idempotência e Casos de Borda): duplicatas, storage vazio e JSON corrompido (AAA)', function (assert) {
+        // Arrange: storage nulo e vazio
+        const nullRes = EmbeddedBriefcaseController.migrateAllSavedSheets({
+            gridEngine: GridInventoryEngine,
+            storage: null
+        });
+        assert.strictEqual(nullRes.sheetsChecked, 0, 'Storage nulo retorna zero verificações');
+        assert.strictEqual(nullRes.sheetsMigrated, 0, 'Storage nulo retorna zero migrações');
+
+        // Arrange: JSON corrompido
+        const corruptStorage = createMockStorage();
+        corruptStorage.setItem('kuar_tor_saved_sheets', '{json_invalido');
+        corruptStorage.setItem('kuartor_active_vtt_character', 'nao-e-json');
+
+        // Act
+        const corruptRes = EmbeddedBriefcaseController.migrateAllSavedSheets({
+            gridEngine: GridInventoryEngine,
+            storage: corruptStorage
+        });
+
+        // Assert
+        assert.strictEqual(corruptRes.sheetsChecked, 0, 'JSON corrompido não quebra e retorna zero verificações');
+        assert.strictEqual(corruptRes.sheetsMigrated, 0, 'JSON corrompido retorna zero migrações');
+
+        // Arrange: mesmo ID em savedSheets e activeVtt (não deve contar/migrar em dobro)
+        const dupStorage = createMockStorage();
+        const sharedHero = {
+            id: 'same_hero',
+            charName: 'Duplicado',
+            for: 2,
+            con: 2,
+            inventory: [{ id: 'd1', name: 'Erva Cura', category: 'Consumíveis', quantity: 1 }]
+        };
+        dupStorage.setItem('kuar_tor_saved_sheets', JSON.stringify({ same_hero: sharedHero }));
+        dupStorage.setItem('kuartor_active_vtt_character', JSON.stringify(sharedHero));
+
+        // Act: primeira e segunda execuções
+        const firstRun = EmbeddedBriefcaseController.migrateAllSavedSheets({
+            gridEngine: GridInventoryEngine,
+            catalogEngine: ItemCatalogEngine,
+            storage: dupStorage
+        });
+        const secondRun = EmbeddedBriefcaseController.migrateAllSavedSheets({
+            gridEngine: GridInventoryEngine,
+            catalogEngine: ItemCatalogEngine,
+            storage: dupStorage
+        });
+
+        // Assert
+        assert.strictEqual(firstRun.sheetsChecked, 1, 'ID presente nas duas chaves deve ser verificado apenas uma vez');
+        assert.strictEqual(firstRun.sheetsMigrated, 1, 'Primeira execução migra a ficha');
+        assert.strictEqual(secondRun.sheetsMigrated, 0, 'Segunda execução é idempotente e não duplica itens');
+    });
+
+    QUnit.test('17. Migração em Lote (Erros e Integração HTML): exceção obrigatória, QuotaExceededError e wiring nas páginas (AAA)', function (assert) {
+        // Arrange & Act & Assert: gridEngine obrigatório
+        assert.throws(() => {
+            EmbeddedBriefcaseController.migrateAllSavedSheets({});
+        }, /GridInventoryEngine é obrigatório/, 'Deve lançar erro explícito quando gridEngine não é fornecido');
+
+        // Arrange: storage que lança QuotaExceededError no setItem
+        const rawMap = {
+            kuar_tor_saved_sheets: JSON.stringify({
+                hero_quota: {
+                    id: 'hero_quota',
+                    charName: 'Quota',
+                    for: 2,
+                    con: 2,
+                    inventory: [{ id: 'q1', name: 'Erva Cura', category: 'Consumíveis', quantity: 1 }]
+                }
+            })
+        };
+        const quotaStorage = {
+            getItem: (k) => (Object.prototype.hasOwnProperty.call(rawMap, k) ? rawMap[k] : null),
+            setItem: () => {
+                const err = new Error('Storage full');
+                err.name = 'QuotaExceededError';
+                throw err;
+            },
+            removeItem: () => {}
+        };
+
+        // Act
+        const quotaRes = EmbeddedBriefcaseController.migrateAllSavedSheets({
+            gridEngine: GridInventoryEngine,
+            catalogEngine: ItemCatalogEngine,
+            storage: quotaStorage
+        });
+
+        // Assert: não deve propagar exceção de quota
+        assert.strictEqual(quotaRes.sheetsChecked, 1, 'Execução conclui mesmo com QuotaExceededError');
+        assert.strictEqual(quotaRes.sheetsMigrated, 1, 'Fluxo conclui sem lançar exceção não tratada');
+
+        // Assert: integração em formV6.html e inventario_grid.html
+        const formHtml = fs.readFileSync(FORM_V6_PATH, 'utf-8');
+        const invGridPath = path.join(__dirname, '..', 'public', 'inventario_grid.html');
+        const invGridHtml = fs.readFileSync(invGridPath, 'utf-8');
+
+        assert.ok(formHtml.includes('EmbeddedBriefcaseController.migrateAllSavedSheets'), 'formV6.html deve chamar migrateAllSavedSheets');
+        assert.ok(invGridHtml.includes('embedded-briefcase-controller.js'), 'inventario_grid.html deve carregar embedded-briefcase-controller.js');
+        assert.ok(invGridHtml.includes('EmbeddedBriefcaseController.migrateAllSavedSheets'), 'inventario_grid.html deve chamar migrateAllSavedSheets');
+    });
 });

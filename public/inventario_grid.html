@@ -11,6 +11,7 @@
     <script src="../src/core/item-catalog-engine.js"></script>
     <script src="../src/core/character-inventory-bridge.js"></script>
     <script src="../src/core/grid-inventory-engine.js"></script>
+    <script src="../src/ui/embedded-briefcase-controller.js"></script>
     <style>
         body { background:var(--kt-hearth); color:var(--kt-parchment); font-family:var(--font-body); }
         .font-cinzel { font-family:var(--font-display); }
@@ -640,6 +641,23 @@
     });
 
     loadCharacters();
+    if (typeof EmbeddedBriefcaseController !== 'undefined' && typeof EmbeddedBriefcaseController.migrateAllSavedSheets === 'function') {
+        try {
+            const batch = EmbeddedBriefcaseController.migrateAllSavedSheets({
+                gridEngine: G,
+                catalogEngine: typeof ItemCatalogEngine !== 'undefined' ? ItemCatalogEngine : null,
+                parseEquipmentText: typeof CharacterInventoryBridge !== 'undefined'
+                    ? text => CharacterInventoryBridge.parseEquipmentTextToInventory(text)
+                    : null,
+                syncSheetFn: typeof CharacterInventoryBridge !== 'undefined'
+                    ? (sheetObj, list) => CharacterInventoryBridge.syncSheetWithInventory(sheetObj, list)
+                    : null
+            });
+            if (batch.sheetsMigrated > 0) {
+                msg(`✅ Migração automática: ${batch.sheetsMigrated} ficha(s) atualizada(s) (${batch.totalEquipped} equipado(s), ${batch.totalPlaced} na maleta).`);
+            }
+        } catch (e) {}
+    }
     syncCharacterUI();
     loadInventoryForCurrentCharacter();
     migrateCharacterIfNeeded(activeCharacterId, true);
