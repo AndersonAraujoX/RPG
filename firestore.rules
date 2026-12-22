@@ -33,10 +33,12 @@ service cloud.firestore {
       allow write: if true;
     }
 
-    // Estado de bloqueio/liberação da Biblioteca Arcana pelo Mestre
+    // Estado de bloqueio/liberação da Biblioteca Arcana (restrito à conta Premium autorizada)
     match /biblioteca_arcana/{docId} {
       allow read: if true;
-      allow write: if true;
+      allow write: if request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email.lower() == 'matadorgamerx@gmail.com';
     }
 
     match /map_pins/{pinId} {

@@ -1389,16 +1389,22 @@
         <div class="arcane-lock-card">
             <div style="font-size:3rem; margin-bottom:0.75rem;">🔒</div>
             <h2 id="arcane-lock-title" class="font-cinzel" style="font-size:1.55rem; font-weight:800; color:#F5C451; margin-bottom:0.75rem;">
-                Biblioteca Arcana Bloqueada
+                Biblioteca Arcana — Acesso Premium
             </h2>
-            <p style="color:#C2B39B; font-size:0.9rem; line-height:1.55; margin-bottom:1.1rem;">
-                O acesso à teia dos 12 Caminhos e aos 186 Círculos de Magia está bloqueado para os jogadores por enquanto.
+            <p style="color:#C2B39B; font-size:0.9rem; line-height:1.55; margin-bottom:0.85rem;">
+                O acesso à teia dos 12 Caminhos e aos 186 Círculos de Magia está limitado à conta Premium autorizada (<strong style="color:#F5C451;">matadorgamerX@gmail.com</strong>).
+            </p>
+            <p id="arcane-auth-status" style="color:#94a3b8; font-size:0.78rem; margin-bottom:0.9rem;">
+                Nenhuma conta conectada.
             </p>
             <div style="display:inline-block; padding:0.35rem 1rem; border-radius:9999px; background:rgba(127,29,29,0.45); border:1px solid rgba(239,68,68,0.45); color:#fca5a5; font-family:monospace; font-size:0.75rem; margin-bottom:1.5rem;">
-                ✦ Status: Acesso Restrito pelo Mestre
+                ✦ Status: Acesso Premium Exclusivo
             </div>
             <div style="display:flex; justify-content:center; gap:0.75rem; flex-wrap:wrap;">
-                <button id="btn-arcane-admin-open" type="button" class="arcane-btn-gold">
+                <button id="btn-arcane-google-login" type="button" class="arcane-btn-gold">
+                    ✦ Entrar com Conta Google (Premium)
+                </button>
+                <button id="btn-arcane-admin-open" type="button" class="arcane-btn-dark">
                     🔑 Acesso de Administrador (Mestre)
                 </button>
                 <a href="../index.html" class="arcane-btn-dark">
@@ -6397,6 +6403,7 @@
 
             let isMasterMode = false;
             let bloqueadoJogadores = true;
+            let currentUser = null;
             let accessRepo = null;
 
             const overlayEl = document.getElementById('arcane-lock-overlay');
@@ -6404,6 +6411,8 @@
             const adminStatusEl = document.getElementById('arcane-admin-status-text');
             const toggleBtnEl = document.getElementById('btn-arcane-toggle-lock');
             const openAdminBtn = document.getElementById('btn-arcane-admin-open');
+            const authStatusEl = document.getElementById('arcane-auth-status');
+            const googleLoginBtn = document.getElementById('btn-arcane-google-login');
             const pwModalEl = document.getElementById('arcane-password-modal');
             const pwInputEl = document.getElementById('arcane-password-input');
             const pwErrorEl = document.getElementById('arcane-password-error');
@@ -6411,12 +6420,22 @@
             const pwSubmitBtn = document.getElementById('btn-arcane-pw-submit');
 
             function updateAccessUI() {
+                const access = (typeof ArcaneLibraryAccess !== 'undefined' && typeof ArcaneLibraryAccess.canAccessLibrary === 'function')
+                    ? ArcaneLibraryAccess.canAccessLibrary({ user: currentUser, isMasterMode, bloqueadoJogadores })
+                    : { allowed: !bloqueadoJogadores || isMasterMode, isPremium: false };
+
                 if (overlayEl) {
-                    const shouldBlock = bloqueadoJogadores && !isMasterMode;
-                    overlayEl.classList.toggle('hidden', !shouldBlock);
+                    overlayEl.classList.toggle('hidden', access.allowed);
                 }
                 if (adminBarEl) {
-                    adminBarEl.classList.toggle('hidden', !isMasterMode);
+                    adminBarEl.classList.toggle('hidden', !(isMasterMode || access.isPremium));
+                }
+                if (authStatusEl) {
+                    if (currentUser && currentUser.email) {
+                        authStatusEl.textContent = `Conta atual: ${currentUser.email} (${access.isPremium ? 'Acesso Premium ativo' : 'sem acesso Premium'})`;
+                    } else {
+                        authStatusEl.textContent = 'Faça login com a conta Premium autorizada para desbloquear.';
+                    }
                 }
                 if (adminStatusEl && toggleBtnEl) {
                     if (bloqueadoJogadores) {
@@ -6495,6 +6514,25 @@
                 }
             }
 
+            if (googleLoginBtn) {
+                googleLoginBtn.addEventListener('click', async () => {
+                    if (typeof firebase === 'undefined' || typeof firebase.auth !== 'function') {
+                        if (authStatusEl) {
+                            authStatusEl.textContent = 'Autenticação Google indisponível no momento.';
+                        }
+                        return;
+                    }
+                    try {
+                        const provider = new firebase.auth.GoogleAuthProvider();
+                        await firebase.auth().signInWithPopup(provider);
+                    } catch (err) {
+                        const msgText = (err && err.message) ? `Falha ao autenticar: ${err.message}` : 'Não foi possível concluir o login Google.';
+                        if (authStatusEl) authStatusEl.textContent = msgText;
+                        if (typeof showToast === 'function') showToast(msgText, 'warning');
+                    }
+                });
+            }
+
             if (openAdminBtn) {
                 openAdminBtn.addEventListener('click', () => {
                     if (pwModalEl) pwModalEl.classList.remove('hidden');
@@ -6520,6 +6558,15 @@
 
             loadLocalFallback();
             updateAccessUI();
+
+            try {
+                if (typeof firebase !== 'undefined' && typeof firebase.auth === 'function') {
+                    firebase.auth().onAuthStateChanged(user => {
+                        currentUser = user || null;
+                        updateAccessUI();
+                    });
+                }
+            } catch (_err) {}
 
             try {
                 if (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function' && typeof ArcaneLibraryAccess !== 'undefined') {

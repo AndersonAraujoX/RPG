@@ -19,6 +19,56 @@
 
     const COLLECTION = 'biblioteca_arcana';
     const DOCUMENT = 'estado';
+    const PREMIUM_EMAILS = Object.freeze(['matadorgamerx@gmail.com']);
+
+    /**
+     * Normaliza um endereço de e-mail (trim + lowercase).
+     * @param {string} email
+     * @returns {string}
+     */
+    function normalizeEmail(email) {
+        return typeof email === 'string' ? email.trim().toLowerCase() : '';
+    }
+
+    /**
+     * Verifica se o usuário ou e-mail informado pertence às contas Premium autorizadas.
+     * @param {string|Object|null} userOrEmail
+     * @param {string[]} [allowedEmails=PREMIUM_EMAILS]
+     * @returns {boolean}
+     */
+    function isPremiumAccount(userOrEmail, allowedEmails = PREMIUM_EMAILS) {
+        const rawEmail = typeof userOrEmail === 'string'
+            ? userOrEmail
+            : (userOrEmail && typeof userOrEmail === 'object' ? userOrEmail.email : '');
+        const cleanEmail = normalizeEmail(rawEmail);
+        if (!cleanEmail) return false;
+        const allowList = Array.isArray(allowedEmails) ? allowedEmails : PREMIUM_EMAILS;
+        return allowList.some(entry => normalizeEmail(entry) === cleanEmail);
+    }
+
+    /**
+     * Decide se o usuário pode acessar a Biblioteca Arcana.
+     * @param {Object} [params]
+     * @param {Object|string|null} [params.user]
+     * @param {boolean} [params.isMasterMode=false]
+     * @param {boolean} [params.bloqueadoJogadores=true]
+     * @param {string[]} [params.allowedEmails=PREMIUM_EMAILS]
+     * @returns {{ allowed: boolean, reason: string, isPremium: boolean }}
+     */
+    function canAccessLibrary(params = {}) {
+        const opts = params && typeof params === 'object' ? params : {};
+        const allowedEmails = Array.isArray(opts.allowedEmails) ? opts.allowedEmails : PREMIUM_EMAILS;
+        if (isPremiumAccount(opts.user || null, allowedEmails)) {
+            return { allowed: true, reason: 'premium', isPremium: true };
+        }
+        if (Boolean(opts.isMasterMode)) {
+            return { allowed: true, reason: 'master', isPremium: false };
+        }
+        if (opts.bloqueadoJogadores === false) {
+            return { allowed: true, reason: 'unlocked', isPremium: false };
+        }
+        return { allowed: false, reason: 'premium_required', isPremium: false };
+    }
 
     /**
      * Valida a palavra-passe do Mestre (comparação segura de strings não vazias).
@@ -112,6 +162,10 @@
     return {
         COLLECTION,
         DOCUMENT,
+        PREMIUM_EMAILS,
+        normalizeEmail,
+        isPremiumAccount,
+        canAccessLibrary,
         verifyAdminPassword,
         sanitizeAccessState,
         createArcaneLibraryAccessRepository

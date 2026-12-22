@@ -160,4 +160,71 @@ QUnit.module('ArcaneLibraryAccess — Bloqueio da Biblioteca Arcana (AAA)', func
         assert.ok(arvoreHtml.includes('id="btn-arcane-toggle-lock"'), 'Botão de liberar/bloquear jogadores presente');
         assert.ok(arvoreHtml.includes('id="arcane-password-modal"'), 'Modal de senha do Mestre presente');
     });
+
+    QUnit.test('5. Caminho Feliz (Premium): matadorgamerX@gmail.com possui acesso automático mesmo bloqueada (AAA)', function (assert) {
+        // Arrange
+        const userObj = { email: 'matadorgamerX@gmail.com', uid: 'premium_uid' };
+        const userSpaced = '  MatadorGamerX@Gmail.com  ';
+
+        // Act
+        const isPremObj = ArcaneLibraryAccess.isPremiumAccount(userObj);
+        const isPremStr = ArcaneLibraryAccess.isPremiumAccount(userSpaced);
+        const decision = ArcaneLibraryAccess.canAccessLibrary({
+            user: userObj,
+            isMasterMode: false,
+            bloqueadoJogadores: true
+        });
+
+        // Assert
+        assert.strictEqual(isPremObj, true, 'Objeto user com matadorgamerX@gmail.com é reconhecido como Premium');
+        assert.strictEqual(isPremStr, true, 'Comparação é case-insensitive e ignora espaços laterais');
+        assert.strictEqual(decision.allowed, true, 'Conta Premium acessa mesmo com bloqueadoJogadores = true');
+        assert.strictEqual(decision.reason, 'premium', 'Motivo reportado como premium');
+        assert.strictEqual(decision.isPremium, true, 'Flag isPremium verdadeira');
+    });
+
+    QUnit.test('6. Casos de Borda (Premium): bloqueia outras contas, nulos e valida fallbacks (AAA)', function (assert) {
+        // Arrange & Act
+        const otherPlayer = ArcaneLibraryAccess.canAccessLibrary({
+            user: { email: 'jogador@gmail.com' },
+            isMasterMode: false,
+            bloqueadoJogadores: true
+        });
+        const lookalike = ArcaneLibraryAccess.isPremiumAccount('matadorgamerx@outro.com');
+        const nullUser = ArcaneLibraryAccess.canAccessLibrary({ user: null, bloqueadoJogadores: true });
+        const emptyObj = ArcaneLibraryAccess.isPremiumAccount({});
+        const masterBypass = ArcaneLibraryAccess.canAccessLibrary({ user: null, isMasterMode: true, bloqueadoJogadores: true });
+        const unlocked = ArcaneLibraryAccess.canAccessLibrary({ user: { email: 'jogador@gmail.com' }, bloqueadoJogadores: false });
+        const normNull = ArcaneLibraryAccess.normalizeEmail(null);
+        const normValid = ArcaneLibraryAccess.normalizeEmail('  Test@Example.COM ');
+
+        // Assert
+        assert.strictEqual(otherPlayer.allowed, false, 'Outro e-mail permanece bloqueado');
+        assert.strictEqual(otherPlayer.reason, 'premium_required', 'Motivo reportado como premium_required');
+        assert.strictEqual(lookalike, false, 'Domínio diferente não recebe acesso Premium');
+        assert.strictEqual(nullUser.allowed, false, 'Usuário não autenticado permanece bloqueado');
+        assert.strictEqual(emptyObj, false, 'Objeto sem email não é Premium');
+        assert.strictEqual(masterBypass.allowed, true, 'Modo Mestre continua permitindo acesso');
+        assert.strictEqual(masterBypass.reason, 'master', 'Motivo reportado como master');
+        assert.strictEqual(unlocked.allowed, true, 'Liberação geral permite jogadores');
+        assert.strictEqual(unlocked.reason, 'unlocked', 'Motivo reportado como unlocked');
+        assert.strictEqual(normNull, '', 'normalizeEmail(null) retorna string vazia');
+        assert.strictEqual(normValid, 'test@example.com', 'normalizeEmail faz trim e lowercase');
+    });
+
+    QUnit.test('7. Integração HTML & Regras (Premium): login Google, status e firestore.rules restrito (AAA)', function (assert) {
+        // Arrange
+        const arvoreHtml = fs.readFileSync(ARVORE_HTML_PATH, 'utf-8');
+        const rules = fs.readFileSync(RULES_PATH, 'utf-8');
+
+        // Assert: interface de login Premium em arvore_magia.html
+        assert.ok(arvoreHtml.includes('id="btn-arcane-google-login"'), 'Botão de login Google Premium presente');
+        assert.ok(arvoreHtml.includes('id="arcane-auth-status"'), 'Indicador de conta conectada presente');
+        assert.ok(arvoreHtml.includes('ArcaneLibraryAccess.canAccessLibrary'), 'Gate utiliza ArcaneLibraryAccess.canAccessLibrary');
+        assert.ok(arvoreHtml.includes('onAuthStateChanged'), 'Gate escuta alterações de autenticação Firebase');
+
+        // Assert: regras do Firestore limitam escrita à conta Premium
+        assert.ok(rules.includes('matadorgamerx@gmail.com'), 'firestore.rules restringe biblioteca_arcana a matadorgamerx@gmail.com');
+        assert.ok(rules.includes('request.auth.token.email.lower()'), 'firestore.rules compara o e-mail em lowercase');
+    });
 });
