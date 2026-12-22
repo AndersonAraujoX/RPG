@@ -34,11 +34,120 @@
         }
     };
 
+    // 1.1 Regras de Afinidade / Vínculo Mútuo para Rituais Cooperativos
+    const AFFINITY_RITUAL_RULES = Object.freeze({
+        SECUNDUS_MIN_LEVEL: 2,
+        TERCEIRUS_MIN_LEVEL: 3
+    });
+
     /**
      * Motor de Rituais Cooperativos com Papéis Definidos
      */
     const CooperativeRolesEngine = {
         RITUAL_ROLES,
+        AFFINITY_RITUAL_RULES,
+
+        /**
+         * Avalia se o nível de afinidade / vínculo mútuo entre os jogadores permite o ritual
+         * e calcula os bônus aplicáveis (compatível com NexoVinculos).
+         * @param {Object} circleEntry - { id, name, paths, tier }
+         * @param {Object|null} [affinityOptions] - { mutualLevel, hasSynergy, vinculosList, participantIds }
+         */
+        evaluateRitualAffinity(circleEntry, affinityOptions = null) {
+            if (!circleEntry || typeof circleEntry !== 'object' || !Array.isArray(circleEntry.paths)) {
+                throw new Error('Círculo de ritual inválido.');
+            }
+
+            const tier = String(circleEntry.tier || '').toUpperCase();
+            const pathCount = circleEntry.paths.length;
+            const requiredLevel = (tier === 'TERCEIRUS' || pathCount >= 3)
+                ? AFFINITY_RITUAL_RULES.TERCEIRUS_MIN_LEVEL
+                : ((tier === 'SECUNDUS' || pathCount === 2) ? AFFINITY_RITUAL_RULES.SECUNDUS_MIN_LEVEL : 1);
+
+            const opts = (affinityOptions && typeof affinityOptions === 'object') ? affinityOptions : {};
+            let mutualLevel = 0;
+            let hasSynergy = false;
+
+            if (Array.isArray(opts.vinculosList) && Array.isArray(opts.participantIds) && opts.participantIds.length >= 2) {
+                const ids = opts.participantIds.map(id => String(id || '').trim()).filter(Boolean);
+                if (ids.length >= 2) {
+                    const pairLevels = [];
+                    let allSameType = true;
+                    let missingPair = false;
+
+                    for (let i = 0; i < ids.length; i++) {
+                        for (let j = i + 1; j < ids.length; j++) {
+                            const idA = ids[i];
+                            const idB = ids[j];
+                            const bondAB = opts.vinculosList.find(v => v && v.estado === 'ativo' && v.origemId === idA && v.alvoId === idB);
+                            const bondBA = opts.vinculosList.find(v => v && v.estado === 'ativo' && v.origemId === idB && v.alvoId === idA);
+                            if (!bondAB || !bondBA) {
+                                missingPair = true;
+                                break;
+                            }
+                            pairLevels.push(Math.min(Number(bondAB.nivel) || 1, Number(bondBA.nivel) || 1));
+                            if (bondAB.tipo !== bondBA.tipo) {
+                                allSameType = false;
+                            }
+                        }
+                        if (missingPair) break;
+                    }
+
+                    if (!missingPair && pairLevels.length > 0) {
+                        mutualLevel = Math.max(0, Math.min(3, Math.min(...pairLevels)));
+                        hasSynergy = allSameType;
+                    }
+                }
+            } else {
+                mutualLevel = Math.max(0, Math.min(3, Math.floor(Number(opts.mutualLevel) || 0)));
+                hasSynergy = Boolean(opts.hasSynergy);
+            }
+
+            const eligible = mutualLevel >= requiredLevel;
+            let rollBonus = 0;
+            let bonusEffectDice = '';
+            let tierLabel = 'Sem Vínculo Mútuo';
+
+            if (mutualLevel >= 3) {
+                tierLabel = 'Nível 3 — Pacto de Sintonia';
+            } else if (mutualLevel === 2) {
+                tierLabel = 'Nível 2 — Proteção';
+            } else if (mutualLevel === 1) {
+                tierLabel = 'Nível 1 — Laço';
+            }
+
+            if (eligible) {
+                if (mutualLevel >= 3) {
+                    rollBonus = Math.min(3, 2 + (hasSynergy ? 1 : 0));
+                    bonusEffectDice = '+1d6';
+                } else if (mutualLevel === 2) {
+                    rollBonus = 1 + (hasSynergy ? 1 : 0);
+                } else {
+                    rollBonus = hasSynergy ? 1 : 0;
+                }
+            }
+
+            const reqName = requiredLevel >= 3 ? 'Nível 3 (Pacto de Sintonia)' : (requiredLevel === 2 ? 'Nível 2 (Proteção)' : 'Nível 1 (Laço)');
+            const reason = eligible
+                ? ''
+                : `Afinidade insuficiente para ${tier || 'este círculo'}: requer Vínculo Mútuo ${reqName} (atual: ${tierLabel}).`;
+
+            const summary = eligible
+                ? `${tierLabel}${hasSynergy ? ' + Sinergia' : ''} (+${rollBonus} no teste${bonusEffectDice ? `, ${bonusEffectDice} de efeito` : ''})`
+                : reason;
+
+            return {
+                requiredLevel,
+                mutualLevel,
+                eligible,
+                hasSynergy,
+                rollBonus,
+                bonusEffectDice,
+                tierLabel,
+                reason,
+                summary
+            };
+        },
 
         /**
          * Valida se uma equipe possui os três papéis essenciais e cobrem os caminhos do círculo.
@@ -100,8 +209,9 @@
          * @param {Array<Object>} participants - Lista de participantes com seus papéis e bônus.
          * @param {Object} circleEntry - Círculo místico.
          * @param {Object} rolls - Rolagens pré-determinadas (para testes puros): { condutor: [d1, d2], estabilizador: [d1, d2], canalizador: [d1, d2] }
+         * @param {Object|null} [affinityOptions] - Avaliação opcional de afinidade / vínculo mútuo.
          */
-        executeRoleRitual(participants, circleEntry, rolls = null) {
+        executeRoleRitual(participants, circleEntry, rolls = null, affinityOptions = null) {
             const validation = this.validateRoleFormation(participants, circleEntry);
             if (!validation.valid) {
                 return {
@@ -109,6 +219,19 @@
                     reason: validation.reason,
                     validation
                 };
+            }
+
+            let affinity = null;
+            if (affinityOptions && typeof affinityOptions === 'object') {
+                affinity = this.evaluateRitualAffinity(circleEntry, affinityOptions);
+                if (affinityOptions.enforceAffinity !== false && !affinity.eligible) {
+                    return {
+                        success: false,
+                        reason: affinity.reason,
+                        affinity,
+                        validation
+                    };
+                }
             }
 
             const defaultRoll = () => [Math.floor(Math.random() * 6) + 1, Math.floor(Math.random() * 6) + 1];
@@ -184,11 +307,21 @@
 
             const finalCD = Math.max(1, baseCD + cdModifier);
             const finalPECost = Math.max(1, basePECost + peCostModifier);
+            const affinityRollBonus = affinity ? affinity.rollBonus : 0;
+            const combinedRollBonus = totalRollBonus + affinityRollBonus;
 
             // A rolagem do condutor principal comanda a base do ritual
             const condutorResult = roleResults.find(r => r.role === 'condutor') || roleResults[0];
-            const finalRollTotal = condutorResult.diceSum + totalRollBonus;
+            const finalRollTotal = condutorResult.diceSum + combinedRollBonus;
             const success = (condutorResult.isCrit || finalRollTotal >= finalCD) && !stabilizerFumble;
+
+            let remainingPE = finalPECost;
+            const sharePE = Math.ceil(finalPECost / Math.max(1, participants.length));
+            const peDeductionPlan = participants.map(p => {
+                const deducted = Math.min(remainingPE, sharePE);
+                remainingPE = Math.max(0, remainingPE - deducted);
+                return { name: p.name || 'Mago Anônimo', peDeducted: deducted };
+            });
 
             return {
                 success,
@@ -200,10 +333,13 @@
                 basePECost,
                 finalPECost,
                 condutorDiceSum: condutorResult.diceSum,
-                totalRollBonus,
+                totalRollBonus: combinedRollBonus,
                 finalRollTotal,
                 surgePrevented,
                 stabilizerFumble,
+                affinity,
+                bonusEffectDice: affinity ? affinity.bonusEffectDice : '',
+                peDeductionPlan,
                 roleResults,
                 message: success
                     ? `✦ RITUAL COMPLETO: Os ${participants.length} magos uniram seus papéis com sucesso total! (${finalRollTotal} vs CD ${finalCD})`

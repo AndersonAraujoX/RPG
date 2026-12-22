@@ -207,3 +207,115 @@ QUnit.module('Cooperação: Sincronização em Tempo Real (Broadcasts) (AAA)', f
         assert.equal(globalEvent.event.key, 'tempestade_mana');
     });
 });
+
+QUnit.module('Cooperação: Afinidade & Vínculos em Rituais (AAA)', function () {
+
+    const fs = require('fs');
+    const path = require('path');
+
+    const secundusCircle = {
+        id: 's03',
+        name: 'Magma & Vulcanismo',
+        tier: 'SECUNDUS',
+        paths: ['fogo', 'terra'],
+        forms: { Criar: { cd: 11, pe: 4 } }
+    };
+
+    QUnit.test('1. Caminho Feliz: Secundus no Nível 2 e Terceirus no Nível 3 aplicam bônus e +1d6 (AAA)', function (assert) {
+        // Arrange
+        const participants = [
+            { name: 'Ignis', role: 'condutor', paths: ['fogo'], bonus: 2 },
+            { name: 'Zephyr', role: 'estabilizador', paths: ['ar'], bonus: 2 },
+            { name: 'Terrax', role: 'canalizador', paths: ['terra'], bonus: 2 }
+        ];
+        const mockRolls = {
+            condutor: [5, 5],      // 10
+            estabilizador: [5, 4], // CD -1 -> 15
+            canalizador: [4, 4]    // PE -1 -> 8, +2 bônus
+        };
+
+        // Act
+        const secNoSyn = CooperativeRolesEngine.evaluateRitualAffinity(secundusCircle, { mutualLevel: 2, hasSynergy: false });
+        const secSyn = CooperativeRolesEngine.evaluateRitualAffinity(secundusCircle, { mutualLevel: 2, hasSynergy: true });
+        const terSyn = CooperativeRolesEngine.evaluateRitualAffinity(cataclismoCircle, { mutualLevel: 3, hasSynergy: true });
+        const execRes = CooperativeRolesEngine.executeRoleRitual(participants, cataclismoCircle, mockRolls, {
+            mutualLevel: 3,
+            hasSynergy: true
+        });
+
+        // Assert
+        assert.ok(secNoSyn.eligible && secNoSyn.rollBonus === 1, 'Secundus liberado no Nível 2 com +1');
+        assert.ok(secSyn.eligible && secSyn.rollBonus === 2, 'Secundus com Sinergia soma +2');
+        assert.ok(terSyn.eligible && terSyn.rollBonus === 3 && terSyn.bonusEffectDice === '+1d6', 'Terceirus no Nível 3 com Sinergia soma +3 e +1d6');
+        assert.ok(execRes.success, 'Ritual com vínculo Nível 3 é concluído');
+        assert.strictEqual(execRes.bonusEffectDice, '+1d6', 'Retorna +1d6 de efeito do Pacto de Sintonia');
+        assert.strictEqual(execRes.totalRollBonus, 7, 'Soma Condutor (+2) + Canalizador (+2) + Afinidade (+3)');
+        assert.ok(Array.isArray(execRes.peDeductionPlan) && execRes.peDeductionPlan.length === 3, 'Retorna plano de divisão de PE');
+    });
+
+    QUnit.test('2. Integração NexoVinculos: calcula menor nível mútuo e sinergia automaticamente (AAA)', function (assert) {
+        // Arrange
+        const vinculosList = [
+            { origemId: 'p1', alvoId: 'p2', tipo: 'lealdade', nivel: 3, estado: 'ativo' },
+            { origemId: 'p2', alvoId: 'p1', tipo: 'lealdade', nivel: 2, estado: 'ativo' }
+        ];
+        const brokenList = [
+            { origemId: 'p1', alvoId: 'p2', tipo: 'lealdade', nivel: 3, estado: 'ativo' },
+            { origemId: 'p2', alvoId: 'p1', tipo: 'lealdade', nivel: 3, estado: 'rompido' }
+        ];
+
+        // Act
+        const activeEval = CooperativeRolesEngine.evaluateRitualAffinity(secundusCircle, {
+            vinculosList,
+            participantIds: ['p1', 'p2']
+        });
+        const brokenEval = CooperativeRolesEngine.evaluateRitualAffinity(secundusCircle, {
+            vinculosList: brokenList,
+            participantIds: ['p1', 'p2']
+        });
+
+        // Assert
+        assert.strictEqual(activeEval.mutualLevel, 2, 'Menor nível do par mútuo prevalece');
+        assert.strictEqual(activeEval.hasSynergy, true, 'Mesmo tipo de vínculo ativa Sinergia');
+        assert.ok(activeEval.eligible && activeEval.rollBonus === 2, 'Nível 2 com sinergia libera Secundus (+2)');
+        assert.strictEqual(brokenEval.mutualLevel, 0, 'Vínculo rompido invalida reciprocidade');
+        assert.strictEqual(brokenEval.eligible, false, 'Bloqueia ritual quando um lado está rompido');
+    });
+
+    QUnit.test('3. Casos de Borda & Erros: bloqueia níveis insuficientes e rejeita círculo inválido (AAA)', function (assert) {
+        // Arrange
+        const participants = [
+            { name: 'Ignis', role: 'condutor', paths: ['fogo'], bonus: 4 },
+            { name: 'Zephyr', role: 'estabilizador', paths: ['ar'], bonus: 3 },
+            { name: 'Terrax', role: 'canalizador', paths: ['terra'], bonus: 3 }
+        ];
+
+        // Act
+        const terLevel2 = CooperativeRolesEngine.evaluateRitualAffinity(cataclismoCircle, { mutualLevel: 2 });
+        const secLevel1 = CooperativeRolesEngine.evaluateRitualAffinity(secundusCircle, { mutualLevel: 1 });
+        const blockedExec = CooperativeRolesEngine.executeRoleRitual(participants, cataclismoCircle, null, {
+            mutualLevel: 2,
+            enforceAffinity: true
+        });
+
+        // Assert
+        assert.strictEqual(terLevel2.eligible, false, 'Terceirus bloqueado no Nível 2');
+        assert.strictEqual(secLevel1.eligible, false, 'Secundus bloqueado no Nível 1');
+        assert.strictEqual(blockedExec.success, false, 'executeRoleRitual bloqueia quando afinidade é insuficiente');
+        assert.ok(blockedExec.reason.includes('Nível 3'), 'Mensagem informa requisito de Nível 3');
+        assert.throws(() => CooperativeRolesEngine.evaluateRitualAffinity(null), /Círculo de ritual inválido/);
+    });
+
+    QUnit.test('4. Integração HTML: Biblioteca Arcana exibe e conecta o painel de afinidade aos rituais (AAA)', function (assert) {
+        // Arrange
+        const html = fs.readFileSync(path.resolve(__dirname, '../public/arvore_magia.html'), 'utf-8');
+
+        // Assert
+        assert.ok(html.includes('nexo-vinculos.js'), 'arvore_magia.html importa nexo-vinculos.js');
+        assert.ok(html.includes('id="ritual-affinity-panel"'), 'Painel de afinidade presente no modal de rituais');
+        assert.ok(html.includes('id="ritual-affinity-source"'), 'Seletor de vínculo/nível presente');
+        assert.ok(html.includes('id="ritual-affinity-synergy"'), 'Checkbox de sinergia presente');
+        assert.ok(html.includes('id="ritual-affinity-status"'), 'Indicador de requisito/bônus presente');
+        assert.ok(html.includes('evaluateRitualAffinity'), 'Modal de rituais chama evaluateRitualAffinity');
+    });
+});

@@ -29,6 +29,7 @@
     <script src="circulos_magia_data.js"></script>
     <script src="../src/core/magic-forge-system.js"></script>
     <script src="../src/core/magic-progression-system.js"></script>
+    <script src="../src/modules/nexo-vinculos.js"></script>
     <script src="../src/core/magic-cooperation-system.js"></script>
     <script src="../src/core/magic-exploration-system.js"></script>
     <script src="../src/core/magic-immersion-system.js"></script>
@@ -2089,6 +2090,38 @@
                     <option value="t120">Terceirus #120 — Arquiteto de Cidades Vivas (Terra + Plantas + Metamagia) &middot; CD 14 &middot; 8 PE</option>
                     <option value="s03">Secundus #03 — Magma & Vulcanismo (Fogo + Terra) &middot; CD 11 &middot; 4 PE</option>
                 </select>
+            </div>
+
+            <!-- Painel de Afinidade / Vínculo Mútuo entre Jogadores -->
+            <div id="ritual-affinity-panel" class="mb-4 p-3 rounded-xl bg-slate-950/90 border border-amber-500/40">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <label for="ritual-affinity-source" class="text-xs font-cinzel font-bold text-amber-300">
+                        <i class="fa-solid fa-link mr-1"></i> Afinidade / Vínculo Mútuo da Equipe
+                    </label>
+                    <div class="flex items-center gap-2">
+                        <span id="ritual-affinity-badge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40">
+                            Nível 3 — Pacto de Sintonia
+                        </span>
+                        <a href="vinculos.html" target="_blank" class="text-[10px] text-amber-300 hover:underline">
+                            Salão dos Vínculos &rarr;
+                        </a>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+                    <select id="ritual-affinity-source" onchange="updateRitualPreview()" class="md:col-span-8 bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-white outline-none focus:border-amber-400">
+                        <option value="manual:3">Manual — Nível 3: Pacto de Sintonia (libera Terceirus, +2 / +1d6)</option>
+                        <option value="manual:2">Manual — Nível 2: Proteção (libera Secundus, dividir PE, +1)</option>
+                        <option value="manual:1">Manual — Nível 1: Laço (insuficiente p/ Secundus e Terceirus)</option>
+                        <option value="manual:0">Manual — Sem Vínculo Mútuo (bloqueia rituais cooperativos)</option>
+                    </select>
+                    <label class="md:col-span-4 flex items-center gap-1.5 text-[11px] text-gray-300 cursor-pointer select-none">
+                        <input type="checkbox" id="ritual-affinity-synergy" onchange="updateRitualPreview()" class="accent-amber-400">
+                        <span>Sinergia de Tipo (+1 no teste)</span>
+                    </label>
+                </div>
+                <p id="ritual-affinity-status" class="text-[11px] text-emerald-300 mt-2">
+                    Requisito: Nível 3 (Pacto de Sintonia) para Terceirus; Nível 2 (Proteção) para Secundus.
+                </p>
             </div>
 
             <!-- MODO 1: RITUAL CLÁSSICO DUPLA (2 MAGOS) -->
@@ -5443,6 +5476,88 @@
         // =========================================================================
         // SUBSISTEMA 2: RITUAIS COOPERATIVOS (COMBINAÇÃO DE MAGOS)
         // =========================================================================
+        function populateRitualAffinityOptions() {
+            const sel = document.getElementById('ritual-affinity-source');
+            if (!sel) return;
+            const prevVal = sel.value || 'manual:3';
+
+            const manualOptions = [
+                { value: 'manual:3', label: 'Manual — Nível 3: Pacto de Sintonia (libera Terceirus, +2 / +1d6)' },
+                { value: 'manual:2', label: 'Manual — Nível 2: Proteção (libera Secundus, dividir PE, +1)' },
+                { value: 'manual:1', label: 'Manual — Nível 1: Laço (insuficiente p/ Secundus e Terceirus)' },
+                { value: 'manual:0', label: 'Manual — Sem Vínculo Mútuo (bloqueia rituais cooperativos)' }
+            ];
+
+            while (sel.firstChild) sel.removeChild(sel.firstChild);
+
+            try {
+                if (typeof NexoVinculos !== 'undefined' && typeof NexoVinculos.encontrarMutuos === 'function') {
+                    const raw = localStorage.getItem(NexoVinculos.STORAGE_KEY_DEFAULT || 'kuartor_vinculos');
+                    const parsed = raw ? JSON.parse(raw) : [];
+                    const pares = Array.isArray(parsed) ? NexoVinculos.encontrarMutuos(parsed) : [];
+                    pares.forEach(par => {
+                        const info = NexoVinculos.juntarVinculos(par.a, par.b);
+                        const opt = document.createElement('option');
+                        opt.value = `mutual:${info.nivelConjunto}:${info.sinergia ? '1' : '0'}`;
+                        opt.textContent = `Vínculo: ${par.a.origemNome} ⇄ ${par.b.origemNome} (Nível ${info.nivelConjunto}${info.sinergia ? ' · Sinergia' : ''})`;
+                        sel.appendChild(opt);
+                    });
+                }
+            } catch (_err) {}
+
+            manualOptions.forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item.value;
+                opt.textContent = item.label;
+                sel.appendChild(opt);
+            });
+
+            const stillExists = Array.from(sel.options).some(o => o.value === prevVal);
+            sel.value = stillExists ? prevVal : sel.options[0].value;
+        }
+
+        function getSelectedRitualAffinityOptions() {
+            const sel = document.getElementById('ritual-affinity-source');
+            const synEl = document.getElementById('ritual-affinity-synergy');
+            const rawVal = sel ? String(sel.value || 'manual:3') : 'manual:3';
+            const parts = rawVal.split(':');
+            const mutualLevel = parseInt(parts[1], 10);
+            const isMutualPreset = parts[0] === 'mutual';
+            const hasSynergy = isMutualPreset ? (parts[2] === '1') : Boolean(synEl && synEl.checked);
+            if (isMutualPreset && synEl) {
+                synEl.checked = hasSynergy;
+            }
+            return {
+                mutualLevel: Number.isNaN(mutualLevel) ? 0 : mutualLevel,
+                hasSynergy,
+                enforceAffinity: true
+            };
+        }
+
+        function renderRitualAffinityPanel(circleEntry) {
+            const opts = getSelectedRitualAffinityOptions();
+            const engine = (typeof MagicCooperationSystem !== 'undefined' && MagicCooperationSystem.CooperativeRolesEngine)
+                ? MagicCooperationSystem.CooperativeRolesEngine
+                : null;
+            const affinity = (engine && typeof engine.evaluateRitualAffinity === 'function')
+                ? engine.evaluateRitualAffinity(circleEntry, opts)
+                : { requiredLevel: 2, mutualLevel: opts.mutualLevel, eligible: true, hasSynergy: opts.hasSynergy, rollBonus: 0, bonusEffectDice: '', tierLabel: 'Livre', reason: '', summary: 'Afinidade pronta.' };
+
+            const badgeEl = document.getElementById('ritual-affinity-badge');
+            const statusEl = document.getElementById('ritual-affinity-status');
+            if (badgeEl) {
+                badgeEl.textContent = affinity.tierLabel;
+                badgeEl.style.background = affinity.eligible ? '#052e16' : '#450a0a';
+                badgeEl.style.color = affinity.eligible ? '#4ade80' : '#f87171';
+                badgeEl.style.borderColor = affinity.eligible ? 'rgba(74,222,128,0.45)' : 'rgba(248,113,113,0.45)';
+            }
+            if (statusEl) {
+                statusEl.textContent = affinity.summary;
+                statusEl.style.color = affinity.eligible ? '#6ee7b7' : '#fca5a5';
+            }
+            return affinity;
+        }
+
         function openRitualsModal(preselectedCircleId) {
             const overlay = document.getElementById('modal-rituals-overlay');
             if (!overlay) return;
@@ -5452,6 +5567,7 @@
                 selectEl.value = preselectedCircleId;
             }
 
+            populateRitualAffinityOptions();
             overlay.classList.add('open');
             updateRitualPreview();
         }
@@ -5490,22 +5606,28 @@
             const diag = forgeSys.RitualsEngine.validateTeamPaths(mages, circleEntry.paths);
             const totalPE = (circleEntry.forms && circleEntry.forms.Criar && circleEntry.forms.Criar.pe) || 8;
             const pePlan = forgeSys.RitualsEngine.calculatePEDistribution(mages, totalPE);
+            const affinity = renderRitualAffinityPanel(circleEntry);
 
             document.getElementById('ritual-disp-pe').innerText = `${totalPE} PEs`;
             document.getElementById('ritual-disp-share').innerText = pePlan.possible ? `${Math.ceil(totalPE / 2)} PEs / cada` : 'Insuficiente!';
-            document.getElementById('ritual-disp-synergy').innerText = '+1 Sinergia de Equipe';
+            document.getElementById('ritual-disp-synergy').innerText = affinity.eligible
+                ? `+1 Equipe +${affinity.rollBonus} Vínculo${affinity.bonusEffectDice ? ' ' + affinity.bonusEffectDice : ''}`
+                : 'Bloqueado (Afinidade)';
 
             const diagEl = document.getElementById('ritual-diagnostic-msg');
             if (diagEl) {
-                if (diag.valid && pePlan.possible) {
+                if (!affinity.eligible) {
+                    diagEl.className = 'text-xs text-center font-cinzel font-bold text-red-400';
+                    diagEl.textContent = `🔒 ${affinity.reason}`;
+                } else if (diag.valid && pePlan.possible) {
                     diagEl.className = 'text-xs text-center font-cinzel font-bold text-emerald-400';
-                    diagEl.innerHTML = '✓ A união dos magos cobre perfeitamente todos os caminhos e PE do ritual!';
+                    diagEl.textContent = '✓ A união dos magos cobre todos os caminhos, PE e afinidade do ritual!';
                 } else if (!diag.valid) {
                     diagEl.className = 'text-xs text-center font-cinzel font-bold text-amber-400';
-                    diagEl.innerHTML = `⚠️ Faltam caminhos na equipe: [${diag.missingPaths.join(', ')}]`;
+                    diagEl.textContent = `⚠️ Faltam caminhos na equipe: [${diag.missingPaths.join(', ')}]`;
                 } else {
                     diagEl.className = 'text-xs text-center font-cinzel font-bold text-red-400';
-                    diagEl.innerHTML = `✕ PE insuficiente na equipe (faltam ${pePlan.shortage} PE)!`;
+                    diagEl.textContent = `✕ PE insuficiente na equipe (faltam ${pePlan.shortage} PE)!`;
                 }
             }
         }
@@ -5531,16 +5653,27 @@
                 { name: 'Mago B (Aliado)', paths: p2List, peAvailable: pe2, bonus: 3 }
             ];
 
+            const affinity = renderRitualAffinityPanel(circleEntry);
+            const resBox = document.getElementById('ritual-result-box');
+            if (!resBox) return;
+
+            if (!affinity.eligible) {
+                resBox.classList.remove('hidden');
+                resBox.textContent = `🔒 ${affinity.reason}`;
+                showToast(affinity.reason, 'warning');
+                return;
+            }
+
             const d1 = Math.floor(Math.random() * 6) + 1;
             const d2 = Math.floor(Math.random() * 6) + 1;
 
             const res = forgeSys.RitualsEngine.performCooperativeRitual(mages, circleEntry, d1, d2);
-            const resBox = document.getElementById('ritual-result-box');
-            if (!resBox) return;
-
             resBox.classList.remove('hidden');
 
-            if (res.success) {
+            const totalWithAffinity = Number(res.finalRoll || 0) + Number(affinity.rollBonus || 0);
+            const succeededWithAffinity = res.success || (res.pePlan && totalWithAffinity >= Number(res.targetCD || 0));
+
+            if (succeededWithAffinity && res.pePlan) {
                 resBox.innerHTML = `
                     <div style="border-left:3px solid #E5B84B; padding-left:12px;">
                         <span class="text-xs font-cinzel font-bold text-sky-400 block mb-1">
@@ -5548,8 +5681,8 @@
                         </span>
                         <p class="text-xs text-gray-200 mb-2">${res.message}</p>
                         <div class="text-[11px] text-gray-400 font-mono space-y-1">
-                            <div>Dados: [${res.d1} + ${res.d2}] = ${res.diceTotal} &middot; Média Mágica: +${res.avgBonus} &middot; Sinergia: +${res.synergyBonus}</div>
-                            <div>Resultado Final: <strong class="text-white">${res.finalRoll}</strong> vs <strong>CD ${res.targetCD}</strong></div>
+                            <div>Dados: [${res.d1} + ${res.d2}] = ${res.diceTotal} &middot; Média Mágica: +${res.avgBonus} &middot; Sinergia: +${res.synergyBonus} &middot; Afinidade: +${affinity.rollBonus}${affinity.bonusEffectDice ? ' (' + affinity.bonusEffectDice + ' efeito)' : ''}</div>
+                            <div>Resultado Final: <strong class="text-white">${totalWithAffinity}</strong> vs <strong>CD ${res.targetCD}</strong></div>
                         </div>
                         <div class="mt-2 text-[10px] text-cyan-300">
                             PE deduzido dos participantes: ${res.pePlan.map(p => `${p.name}: -${p.peAssigned} PE`).join(' | ')}
@@ -5829,13 +5962,19 @@
                 try { immersionSys.RuneSoundSynthesizer.playDiceRollSound(); } catch (e) {}
             }
 
-            const res = coopSys.CooperativeRolesEngine.executeRoleRitual(participants, circleEntry);
+            const affinityOpts = getSelectedRitualAffinityOptions();
+            renderRitualAffinityPanel(circleEntry);
+            const res = coopSys.CooperativeRolesEngine.executeRoleRitual(participants, circleEntry, null, affinityOpts);
             const resBox = document.getElementById('ritual-result-box');
             if (!resBox) return;
 
             resBox.classList.remove('hidden');
 
             if (res.success) {
+                const affinitySummary = res.affinity ? res.affinity.summary : '';
+                const pePlanHtml = Array.isArray(res.peDeductionPlan)
+                    ? res.peDeductionPlan.map(p => `${p.name}: -${p.peDeducted} PE`).join(' | ')
+                    : '';
                 resBox.innerHTML = `
                     <div style="border-left:3px solid #fbbf24; padding-left:12px;">
                         <span class="text-xs font-cinzel font-bold text-amber-300 block mb-1">
@@ -5846,9 +5985,10 @@
                             <div><strong>${res.roleResults[0].name} (Condutor):</strong> Dados [${res.roleResults[0].d1}+${res.roleResults[0].d2}] &middot; +${res.roleResults[0].bonus} foco</div>
                             <div><strong>${res.roleResults[1].name} (Estabilizador):</strong> Dados [${res.roleResults[1].d1}+${res.roleResults[1].d2}] &middot; ${res.roleResults[1].isSurgePrevented ? '✓ Preveniu Surtos' : 'Estabilizou'}</div>
                             <div><strong>${res.roleResults[2].name} (Canalizador):</strong> Dados [${res.roleResults[2].d1}+${res.roleResults[2].d2}] &middot; Redução de CD e PE</div>
+                            ${affinitySummary ? `<div><strong>Vínculo / Afinidade:</strong> ${affinitySummary}</div>` : ''}
                         </div>
                         <div class="mt-2 text-[11px] text-cyan-300">
-                            Divisão de PE: ${res.peDeductionPlan.map(p => `${p.name}: -${p.peDeducted} PE`).join(' | ')}
+                            Divisão de PE: ${pePlanHtml}
                         </div>
                     </div>
                 `;
