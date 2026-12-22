@@ -6535,7 +6535,10 @@
         // Inicializar novos subsistemas
         initPartyManaPool();
         initAchievementsState();
+    </script>
 
+    <!-- Gate de Acesso Premium isolado para nunca travar por erro de outro script -->
+    <script>
         // =========================================================================
         // CONTROLE DE ACESSO DA BIBLIOTECA ARCANA (BLOQUEIO PARA JOGADORES)
         // =========================================================================
@@ -6573,8 +6576,14 @@
                     adminBarEl.classList.toggle('hidden', !(isMasterMode || access.isPremium));
                 }
                 if (authStatusEl) {
-                    if (currentUser && currentUser.email) {
-                        authStatusEl.textContent = `Conta atual: ${currentUser.email} (${access.isPremium ? 'Acesso Premium ativo' : 'sem acesso Premium'})`;
+                    const userEmails = (typeof ArcaneLibraryAccess !== 'undefined' && typeof ArcaneLibraryAccess.extractUserEmails === 'function')
+                        ? ArcaneLibraryAccess.extractUserEmails(currentUser)
+                        : (currentUser && currentUser.email ? [currentUser.email] : []);
+                    if (userEmails.length > 0) {
+                        const displayEmail = access.isPremium
+                            ? (userEmails.find(e => ArcaneLibraryAccess.isPremiumAccount(e)) || userEmails[0])
+                            : userEmails[0];
+                        authStatusEl.textContent = `Conta atual: ${displayEmail} (${access.isPremium ? 'Acesso Premium ativo' : 'sem acesso Premium'})`;
                     } else {
                         authStatusEl.textContent = 'Faça login com a conta Premium autorizada para desbloquear.';
                     }
@@ -6666,8 +6675,23 @@
                     }
                     try {
                         const provider = new firebase.auth.GoogleAuthProvider();
-                        await firebase.auth().signInWithPopup(provider);
+                        if (typeof provider.setCustomParameters === 'function') {
+                            provider.setCustomParameters({ prompt: 'select_account' });
+                        }
+                        const cred = await firebase.auth().signInWithPopup(provider);
+                        currentUser = (cred && cred.user) || firebase.auth().currentUser || null;
+                        updateAccessUI();
                     } catch (err) {
+                        if (err && err.code === 'auth/popup-blocked') {
+                            try {
+                                const redirectProvider = new firebase.auth.GoogleAuthProvider();
+                                if (typeof redirectProvider.setCustomParameters === 'function') {
+                                    redirectProvider.setCustomParameters({ prompt: 'select_account' });
+                                }
+                                await firebase.auth().signInWithRedirect(redirectProvider);
+                                return;
+                            } catch (_redirErr) {}
+                        }
                         const msgText = (err && err.message) ? `Falha ao autenticar: ${err.message}` : 'Não foi possível concluir o login Google.';
                         if (authStatusEl) authStatusEl.textContent = msgText;
                         if (typeof showToast === 'function') showToast(msgText, 'warning');
@@ -6703,7 +6727,12 @@
 
             try {
                 if (typeof firebase !== 'undefined' && typeof firebase.auth === 'function') {
-                    firebase.auth().onAuthStateChanged(user => {
+                    const authInst = firebase.auth();
+                    if (authInst && authInst.currentUser) {
+                        currentUser = authInst.currentUser;
+                        updateAccessUI();
+                    }
+                    authInst.onAuthStateChanged(user => {
                         currentUser = user || null;
                         updateAccessUI();
                     });

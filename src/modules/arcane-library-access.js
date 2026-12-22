@@ -31,19 +31,43 @@
     }
 
     /**
+     * Extrai todos os e-mails normalizados de uma string ou objeto de usuário Firebase
+     * (incluindo provedores vinculados em `user.providerData`).
+     * @param {string|Object|null} userOrEmail
+     * @returns {string[]}
+     */
+    function extractUserEmails(userOrEmail) {
+        if (typeof userOrEmail === 'string') {
+            const single = normalizeEmail(userOrEmail);
+            return single ? [single] : [];
+        }
+        if (!userOrEmail || typeof userOrEmail !== 'object') {
+            return [];
+        }
+        const emails = new Set();
+        const primary = normalizeEmail(userOrEmail.email);
+        if (primary) emails.add(primary);
+        if (Array.isArray(userOrEmail.providerData)) {
+            userOrEmail.providerData.forEach(provider => {
+                const provEmail = provider && typeof provider === 'object' ? normalizeEmail(provider.email) : '';
+                if (provEmail) emails.add(provEmail);
+            });
+        }
+        return Array.from(emails);
+    }
+
+    /**
      * Verifica se o usuário ou e-mail informado pertence às contas Premium autorizadas.
      * @param {string|Object|null} userOrEmail
      * @param {string[]} [allowedEmails=PREMIUM_EMAILS]
      * @returns {boolean}
      */
     function isPremiumAccount(userOrEmail, allowedEmails = PREMIUM_EMAILS) {
-        const rawEmail = typeof userOrEmail === 'string'
-            ? userOrEmail
-            : (userOrEmail && typeof userOrEmail === 'object' ? userOrEmail.email : '');
-        const cleanEmail = normalizeEmail(rawEmail);
-        if (!cleanEmail) return false;
+        const userEmails = extractUserEmails(userOrEmail);
+        if (userEmails.length === 0) return false;
         const allowList = Array.isArray(allowedEmails) ? allowedEmails : PREMIUM_EMAILS;
-        return allowList.some(entry => normalizeEmail(entry) === cleanEmail);
+        const normalizedAllowed = allowList.map(normalizeEmail).filter(Boolean);
+        return userEmails.some(email => normalizedAllowed.includes(email));
     }
 
     /**
@@ -164,6 +188,7 @@
         DOCUMENT,
         PREMIUM_EMAILS,
         normalizeEmail,
+        extractUserEmails,
         isPremiumAccount,
         canAccessLibrary,
         verifyAdminPassword,

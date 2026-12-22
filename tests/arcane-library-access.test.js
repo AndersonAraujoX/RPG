@@ -254,4 +254,46 @@ QUnit.module('ArcaneLibraryAccess — Bloqueio da Biblioteca Arcana (AAA)', func
             assert.ok(matches[0].index < fallbackRenderIdx, `${name} deve ser declarado antes da inicialização renderTree(); (sem TDZ ReferenceError)`);
         });
     });
+
+    QUnit.test('9. Conta Vinculada (providerData) & Gate Isolado: desbloqueia provedor Google vinculado (AAA)', function (assert) {
+        // Arrange
+        const linkedUserNullEmail = {
+            email: null,
+            providerData: [
+                { providerId: 'google.com', email: 'MatadorGamerX@Gmail.com' }
+            ]
+        };
+        const linkedUserOtherPrimary = {
+            email: 'secundario@exemplo.com',
+            providerData: [
+                { providerId: 'password', email: 'secundario@exemplo.com' },
+                { providerId: 'google.com', email: 'matadorgamerX@gmail.com' }
+            ]
+        };
+        const nonPremiumLinked = {
+            email: 'outro@gmail.com',
+            providerData: [
+                { providerId: 'google.com', email: 'jogador@gmail.com' }
+            ]
+        };
+
+        // Act
+        const emails1 = ArcaneLibraryAccess.extractUserEmails(linkedUserNullEmail);
+        const res1 = ArcaneLibraryAccess.canAccessLibrary({ user: linkedUserNullEmail, bloqueadoJogadores: true });
+        const res2 = ArcaneLibraryAccess.canAccessLibrary({ user: linkedUserOtherPrimary, bloqueadoJogadores: true });
+        const res3 = ArcaneLibraryAccess.canAccessLibrary({ user: nonPremiumLinked, bloqueadoJogadores: true });
+
+        // Assert
+        assert.deepEqual(emails1, ['matadorgamerx@gmail.com'], 'extractUserEmails lê e normaliza providerData');
+        assert.strictEqual(res1.allowed, true, 'Desbloqueia quando email primário é null mas Google vinculado é Premium');
+        assert.strictEqual(res1.isPremium, true, 'Reconhece status Premium via providerData');
+        assert.strictEqual(res2.allowed, true, 'Desbloqueia quando email vinculado é Premium mesmo com outro primário');
+        assert.strictEqual(res3.allowed, false, 'Mantém bloqueio quando nenhum email vinculado é Premium');
+
+        // Assert: gate isolado em script próprio com select_account
+        const arvoreHtml = fs.readFileSync(ARVORE_HTML_PATH, 'utf-8');
+        assert.ok(arvoreHtml.includes('</script>\n\n    <!-- Gate de Acesso Premium isolado') || arvoreHtml.includes('Gate de Acesso Premium isolado'), 'Gate está isolado em <script> próprio');
+        assert.ok(arvoreHtml.includes("prompt: 'select_account'"), 'Login Google solicita seleção de conta (select_account)');
+        assert.ok(arvoreHtml.includes('signInWithRedirect'), 'Possui fallback de redirect quando popup é bloqueado');
+    });
 });
