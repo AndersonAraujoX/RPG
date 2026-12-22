@@ -2403,12 +2403,21 @@
                 if (typeof CharacterInventoryBridge !== 'undefined') {
                     data.inventory = window._currentInventory || CharacterInventoryBridge.parseEquipmentTextToInventory(data.equipment || '');
                 }
+                if (typeof window.getEmbeddedBriefcaseState === 'function') {
+                    const bfState = window.getEmbeddedBriefcaseState();
+                    if (bfState) {
+                        data.gridInventory = bfState.gridInventory;
+                        data.equippedSlots = bfState.equippedSlots;
+                        data.customGridItems = bfState.customItems;
+                        data.inventorySchemaVersion = 2;
+                    }
+                }
                 return data;
             }
 
             function loadFormFromJson(data) {
                 for (const key in data) {
-                    if (key === 'pericias' || key === 'vantagens' || key === 'desvantagens' || key === 'caminhosMagia' || key === 'inventory') continue;
+                    if (key === 'pericias' || key === 'vantagens' || key === 'desvantagens' || key === 'caminhosMagia' || key === 'inventory' || key === 'gridInventory' || key === 'equippedSlots' || key === 'customGridItems' || key === 'inventorySchemaVersion') continue;
                     const element = form.elements[key];
                     if (element) {
                         if (element.type === 'checkbox') element.checked = data[key];
@@ -2418,6 +2427,14 @@
                 document.getElementById('periciasInput').value = JSON.stringify(data.pericias || []);
                 document.getElementById('vantagensInput').value = JSON.stringify(data.vantagens || []);
                 document.getElementById('desvantagensInput').value = JSON.stringify(data.desvantagens || []);
+
+                window._pendingCloudBriefcaseState = (data && (data.gridInventory || data.equippedSlots))
+                    ? {
+                        gridInventory: data.gridInventory,
+                        equippedSlots: data.equippedSlots,
+                        customItems: data.customGridItems
+                    }
+                    : null;
 
                 if (typeof CharacterInventoryBridge !== 'undefined') {
                     window._currentInventory = (data.inventory && Array.isArray(data.inventory) && data.inventory.length > 0)
@@ -2503,6 +2520,7 @@
                 try {
                     const sheetsCollectionRef = collection(db, `users/${currentUserId}/characters`);
                     const q = query(sheetsCollectionRef);
+                    const checkedCloudMigrationIds = new Set();
 
                     unsubscribeFromSheets = onSnapshot(q, (snapshot) => {
                         const cloudSheets = [];
@@ -2519,6 +2537,42 @@
                         });
 
                         renderSheetsList(merged, true);
+
+                        // Migração automática em lote das fichas da nuvem (idempotente)
+                        const unmigratedCloud = cloudSheets.filter(s => s && s.id && !checkedCloudMigrationIds.has(s.id));
+                        if (unmigratedCloud.length > 0 && typeof EmbeddedBriefcaseController !== 'undefined' && typeof EmbeddedBriefcaseController.migrateCloudSheets === 'function') {
+                            unmigratedCloud.forEach(s => checkedCloudMigrationIds.add(s.id));
+                            const ownerUid = currentUserId;
+                            EmbeddedBriefcaseController.migrateCloudSheets({
+                                sheets: unmigratedCloud,
+                                gridEngine: GridInventoryEngine,
+                                catalogEngine: typeof ItemCatalogEngine !== 'undefined' ? ItemCatalogEngine : null,
+                                parseEquipmentText: typeof CharacterInventoryBridge !== 'undefined'
+                                    ? text => CharacterInventoryBridge.parseEquipmentTextToInventory(text)
+                                    : null,
+                                syncSheetFn: typeof CharacterInventoryBridge !== 'undefined'
+                                    ? (sheetObj, list) => CharacterInventoryBridge.syncSheetWithInventory(sheetObj, list)
+                                    : null,
+                                saveSheetFn: async (charId, updatedSheetData) => {
+                                    saveSheetToLocalStorage(charId, updatedSheetData);
+                                    const ref = doc(db, `users/${ownerUid}/characters`, charId);
+                                    await setDoc(ref, {
+                                        name: updatedSheetData.charName || 'Sem Nome',
+                                        lastUpdated: serverTimestamp(),
+                                        sheetData: updatedSheetData
+                                    }, { merge: true });
+                                }
+                            }).then(batch => {
+                                if (batch && batch.sheetsMigrated > 0) {
+                                    const msgEl = document.getElementById('sheetBriefcaseMsg');
+                                    if (msgEl) {
+                                        msgEl.textContent = `Migração na nuvem concluída: ${batch.sheetsMigrated} ficha(s) atualizada(s) (${batch.totalEquipped} equipado(s), ${batch.totalPlaced} na maleta).`;
+                                    }
+                                }
+                            }).catch(err => {
+                                console.warn('Aviso ao migrar fichas da nuvem:', err);
+                            });
+                        }
                     }, (error) => {
                         console.warn("Aviso ao escutar Firestore (operando em modo local):", error.message);
                         renderSheetsList(Object.values(localSheets), false);
@@ -4671,6 +4725,14 @@
                     lastSyncedCharId = activeId;
                     ctrl.switchCharacter(activeId, forVal, conVal);
 
+                    if (window._pendingCloudBriefcaseState) {
+                        const pendingState = window._pendingCloudBriefcaseState;
+                        window._pendingCloudBriefcaseState = null;
+                        if (!ctrl.hasAnyItems() && typeof ctrl.importState === 'function') {
+                            ctrl.importState(pendingState);
+                        }
+                    }
+
                     if (!ctrl.hasAnyItems() && legacyList.length > 0) {
                         const mig = ctrl.migrateLegacyInventory(legacyList);
                         if (mig.migrated) {
@@ -4687,6 +4749,11 @@
                 }
 
                 renderAllBriefcaseViews();
+            };
+
+            window.getEmbeddedBriefcaseState = function () {
+                const ctrl = getController();
+                return ctrl && typeof ctrl.exportState === 'function' ? ctrl.exportState() : null;
             };
 
             window.addItemToEmbeddedBriefcase = function (item) {

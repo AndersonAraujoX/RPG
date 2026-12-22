@@ -640,7 +640,7 @@
         if (ev.key === 'Delete') removeSelected();
     });
 
-    loadCharacters();
+    let batchMigrationMsg = '';
     if (typeof EmbeddedBriefcaseController !== 'undefined' && typeof EmbeddedBriefcaseController.migrateAllSavedSheets === 'function') {
         try {
             const batch = EmbeddedBriefcaseController.migrateAllSavedSheets({
@@ -653,14 +653,24 @@
                     ? (sheetObj, list) => CharacterInventoryBridge.syncSheetWithInventory(sheetObj, list)
                     : null
             });
+            try {
+                const freshCustom = JSON.parse(localStorage.getItem(CUSTOM_ITEMS_KEY) || '[]');
+                if (Array.isArray(freshCustom)) {
+                    customItems.splice(0, customItems.length, ...freshCustom);
+                }
+            } catch (e) {}
             if (batch.sheetsMigrated > 0) {
-                msg(`✅ Migração automática: ${batch.sheetsMigrated} ficha(s) atualizada(s) (${batch.totalEquipped} equipado(s), ${batch.totalPlaced} na maleta).`);
+                batchMigrationMsg = `✅ Migração automática: ${batch.sheetsMigrated} ficha(s) atualizada(s) (${batch.totalEquipped} equipado(s), ${batch.totalPlaced} na maleta).`;
             }
         } catch (e) {}
     }
+    loadCharacters();
     syncCharacterUI();
     loadInventoryForCurrentCharacter();
     migrateCharacterIfNeeded(activeCharacterId, true);
+    if (batchMigrationMsg) {
+        msg(batchMigrationMsg);
+    }
     buildPalette();
     buildTables();
     render();

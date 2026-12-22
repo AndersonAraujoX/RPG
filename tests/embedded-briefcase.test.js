@@ -787,4 +787,187 @@ QUnit.module('EmbeddedBriefcaseController — Maleta Tática na Ficha (AAA)', fu
         assert.ok(invGridHtml.includes('embedded-briefcase-controller.js'), 'inventario_grid.html deve carregar embedded-briefcase-controller.js');
         assert.ok(invGridHtml.includes('EmbeddedBriefcaseController.migrateAllSavedSheets'), 'inventario_grid.html deve chamar migrateAllSavedSheets');
     });
+
+    QUnit.test('18. Estado v2 (exportState / importState): serialização compacta, itens customizados e bordas (AAA)', function (assert) {
+        // Arrange
+        const sourceStorage = createMockStorage();
+        const targetStorage = createMockStorage();
+        const sourceCtrl = new EmbeddedBriefcaseController({
+            gridEngine: GridInventoryEngine,
+            catalogEngine: ItemCatalogEngine,
+            storage: sourceStorage,
+            characterId: 'hero_export',
+            forVal: 3,
+            conVal: 2
+        });
+
+        const ring = sourceCtrl.createAndPlaceCustomItem({ name: 'Anel Astral', category: 'Acessórios', w: 1, h: 1 }, true);
+        sourceCtrl.equipSelected();
+        sourceCtrl.createAndPlaceCustomItem({ name: 'Frasco Raro', category: 'Consumíveis', w: 1, h: 1 }, true);
+        sourceCtrl.createAndPlaceCustomItem({ name: 'Item Solto Fora', category: 'Aventura', w: 1, h: 1 }, false);
+
+        // Act
+        const exported = sourceCtrl.exportState();
+        const targetCtrl = new EmbeddedBriefcaseController({
+            gridEngine: GridInventoryEngine,
+            catalogEngine: ItemCatalogEngine,
+            storage: targetStorage,
+            characterId: 'hero_export',
+            forVal: 3,
+            conVal: 2
+        });
+        const imported = targetCtrl.importState(exported);
+        const invalidNull = targetCtrl.importState(null);
+        const invalidEmpty = targetCtrl.importState({});
+
+        // Assert
+        assert.ok(ring.placed, 'Anel criado e posicionado');
+        assert.strictEqual(exported.inventorySchemaVersion, 2, 'Versão do schema deve ser 2');
+        assert.strictEqual(exported.customItems.length, 2, 'Exporta apenas itens customizados referenciados na maleta ou slots');
+        assert.ok(imported.imported, 'importState deve sinalizar sucesso');
+        assert.strictEqual(imported.equippedCount, 1, '1 item equipado restaurado');
+        assert.strictEqual(imported.placedCount, 1, '1 item na grade restaurado');
+        assert.strictEqual(targetCtrl.getEquippedSlots().accessory1.name, 'Anel Astral', 'Acessório customizado restaurado no slot');
+        assert.strictEqual(targetCtrl.getInventory().items.length, 1, 'Grade restaurada no storage de destino');
+        assert.strictEqual(invalidNull.imported, false, 'importState(null) retorna imported = false');
+        assert.strictEqual(invalidEmpty.imported, false, 'importState({}) retorna imported = false');
+    });
+
+    QUnit.test('19. Migração em Nuvem (Caminho Feliz): migrateCloudSheets converte fichas legadas e salva estado v2 (AAA)', async function (assert) {
+        // Arrange
+        const Bridge = require('../src/core/character-inventory-bridge');
+        const storage = createMockStorage();
+        const savedCloud = [];
+
+        const cloudSheets = [
+            {
+                id: 'cloud_alpha',
+                sheetData: {
+                    charName: 'Cloud Alpha',
+                    for: 3,
+                    con: 2,
+                    inventory: [
+                        { id: 'c1', name: 'Espada Longa', category: 'Armas', isEquipped: true, slot: 'mainHand', quantity: 1 },
+                        { id: 'c2', name: 'Poção de Sangue', category: 'Consumíveis', isEquipped: false, quantity: 2 }
+                    ]
+                }
+            },
+            {
+                id: 'cloud_beta',
+                sheetData: {
+                    charName: 'Cloud Beta',
+                    for: 2,
+                    con: 2,
+                    equipment: 'Escudo de Aço\nMochila: Tocha (2x)'
+                }
+            }
+        ];
+
+        // Act
+        const result = await EmbeddedBriefcaseController.migrateCloudSheets({
+            sheets: cloudSheets,
+            gridEngine: GridInventoryEngine,
+            catalogEngine: ItemCatalogEngine,
+            storage,
+            parseEquipmentText: Bridge.parseEquipmentTextToInventory,
+            syncSheetFn: Bridge.syncSheetWithInventory,
+            saveSheetFn: async (charId, sheetObj, exported) => {
+                savedCloud.push({ charId, sheetObj, exported });
+            }
+        });
+
+        // Assert
+        assert.strictEqual(result.sheetsChecked, 2, 'Deve verificar as 2 fichas da nuvem');
+        assert.strictEqual(result.sheetsMigrated, 2, 'Deve migrar as 2 fichas legadas');
+        assert.strictEqual(result.errors.length, 0, 'Sem erros na migração');
+        assert.strictEqual(savedCloud.length, 2, 'saveSheetFn chamado para cada ficha migrada');
+        assert.strictEqual(savedCloud[0].sheetObj.inventorySchemaVersion, 2, 'Schema v2 anexado em Cloud Alpha');
+        assert.strictEqual(savedCloud[0].sheetObj.equippedSlots.mainHand.name, 'Espada Longa', 'Espada Longa equipada em Cloud Alpha');
+        assert.ok(savedCloud[1].sheetObj.gridInventory.items.length >= 2, 'Cloud Beta recebeu itens na grade');
+    });
+
+    QUnit.test('20. Migração em Nuvem (Idempotência, Hidratação e Erros): v2 não regrava e erros são isolados (AAA)', async function (assert) {
+        // Arrange: exceção obrigatória sem gridEngine
+        await assert.rejects(
+            EmbeddedBriefcaseController.migrateCloudSheets({ sheets: [] }),
+            /GridInventoryEngine é obrigatório/,
+            'Deve rejeitar quando gridEngine não é fornecido'
+        );
+
+        // Arrange: lista nula/vazia
+        const emptyRes = await EmbeddedBriefcaseController.migrateCloudSheets({
+            sheets: null,
+            gridEngine: GridInventoryEngine,
+            storage: createMockStorage()
+        });
+        assert.strictEqual(emptyRes.sheetsChecked, 0, 'Lista nula retorna zero verificações');
+
+        // Arrange: ficha já em v2 na nuvem hidrata storage local vazio sem chamar saveSheetFn
+        const hydStorage = createMockStorage();
+        const saveCalls = [];
+        const v2State = {
+            inventorySchemaVersion: 2,
+            gridInventory: { cols: 8, rows: 6, items: [{ uid: 'u1', itemId: 'pocao_cura', x: 0, y: 0, w: 1, h: 1, rotated: false }] },
+            equippedSlots: { mainHand: null, offHand: null, armor: null, accessory1: null, accessory2: null },
+            customGridItems: []
+        };
+        const hydRes = await EmbeddedBriefcaseController.migrateCloudSheets({
+            sheets: [{ id: 'cloud_v2', sheetData: Object.assign({ charName: 'V2', for: 2, con: 2 }, v2State) }],
+            gridEngine: GridInventoryEngine,
+            catalogEngine: ItemCatalogEngine,
+            storage: hydStorage,
+            saveSheetFn: async (charId) => { saveCalls.push(charId); }
+        });
+
+        assert.strictEqual(hydRes.sheetsHydrated, 1, 'Ficha v2 hidrata storage local vazio');
+        assert.strictEqual(hydRes.sheetsMigrated, 0, 'Ficha v2 não é re-migrada');
+        assert.strictEqual(saveCalls.length, 0, 'Não deve regravar ficha já em v2 no Firestore');
+        assert.ok(hydStorage.getItem('kuartor_grid_inventory_cloud_v2'), 'Maleta hidratada persistida localmente');
+
+        // Arrange: erro em saveSheetFn de uma ficha não interrompe a migração das demais
+        const errStorage = createMockStorage();
+        const okSaves = [];
+        const errRes = await EmbeddedBriefcaseController.migrateCloudSheets({
+            sheets: [
+                { id: 'fail_one', sheetData: { charName: 'Fail', for: 2, con: 2, inventory: [{ id: 'e1', name: 'Erva Cura', category: 'Consumíveis', quantity: 1 }] } },
+                { id: 'ok_one', sheetData: { charName: 'OK', for: 2, con: 2, inventory: [{ id: 'e2', name: 'Erva Cura', category: 'Consumíveis', quantity: 1 }] } }
+            ],
+            gridEngine: GridInventoryEngine,
+            catalogEngine: ItemCatalogEngine,
+            storage: errStorage,
+            saveSheetFn: async (charId) => {
+                if (charId === 'fail_one') throw new Error('Permissão negada');
+                okSaves.push(charId);
+            }
+        });
+
+        assert.strictEqual(errRes.errors.length, 1, 'Erro de gravação registrado em summary.errors');
+        assert.strictEqual(errRes.errors[0].id, 'fail_one', 'ID da ficha com erro preservado');
+        assert.strictEqual(errRes.sheetsMigrated, 1, 'Segunda ficha migrada normalmente');
+        assert.deepEqual(okSaves, ['ok_one'], 'Apenas a ficha salva com sucesso contabilizada');
+    });
+
+    QUnit.test('21. Integração HTML/JS Completa: formV6, items e inventario_grid ligados à migração v2 (AAA)', function (assert) {
+        // Arrange
+        const formHtml = fs.readFileSync(FORM_V6_PATH, 'utf-8');
+        const itemsHtml = fs.readFileSync(path.join(__dirname, '..', 'public', 'items.html'), 'utf-8');
+        const itemsJs = fs.readFileSync(path.join(__dirname, '..', 'src', 'ui', 'pages', 'items.js'), 'utf-8');
+        const invGridHtml = fs.readFileSync(path.join(__dirname, '..', 'public', 'inventario_grid.html'), 'utf-8');
+
+        // Assert: formV6.html
+        assert.ok(formHtml.includes('window.getEmbeddedBriefcaseState'), 'formV6.html expõe getEmbeddedBriefcaseState');
+        assert.ok(formHtml.includes('EmbeddedBriefcaseController.migrateCloudSheets'), 'formV6.html migra fichas da nuvem automaticamente');
+        assert.ok(formHtml.includes('window._pendingCloudBriefcaseState'), 'formV6.html hidrata estado v2 vindo da nuvem');
+
+        // Assert: items.html e items.js
+        assert.ok(itemsHtml.includes('embedded-briefcase-controller.js'), 'items.html carrega embedded-briefcase-controller.js');
+        assert.ok(itemsJs.includes('EmbeddedBriefcaseController.migrateAllSavedSheets'), 'items.js migra fichas locais ao carregar');
+        assert.ok(itemsJs.includes('EmbeddedBriefcaseController.migrateCloudSheets'), 'items.js migra fichas da nuvem ao carregar');
+        assert.ok(itemsJs.includes('inventorySchemaVersion = 2'), 'items.js mantém schema v2 sincronizado ao salvar');
+
+        // Assert: ordem de inicialização em inventario_grid.html
+        const idxMigrate = invGridHtml.indexOf('EmbeddedBriefcaseController.migrateAllSavedSheets');
+        const idxLoadChars = invGridHtml.indexOf('loadCharacters();');
+        assert.ok(idxMigrate > -1 && idxLoadChars > -1 && idxMigrate < idxLoadChars, 'inventario_grid.html executa migrateAllSavedSheets antes de loadCharacters()');
+    });
 });

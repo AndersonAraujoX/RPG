@@ -972,6 +972,95 @@
                 inv: placedRes.inv
             };
         }
+
+        /**
+         * Exporta o estado completo da Maleta Tática (v2) para persistência em nuvem.
+         * Inclui apenas itens customizados referenciados pela grade ou pelos slots equipados.
+         */
+        exportState() {
+            const referencedIds = new Set();
+            if (this.inv && Array.isArray(this.inv.items)) {
+                this.inv.items.forEach(it => {
+                    if (it && it.itemId) referencedIds.add(String(it.itemId));
+                });
+            }
+            const equippedSlots = this.getEquippedSlots();
+            EQUIPPED_SLOTS.forEach(slot => {
+                const eq = equippedSlots[slot];
+                if (eq && eq.id) referencedIds.add(String(eq.id));
+            });
+
+            const referencedCustomItems = Array.isArray(this.customItems)
+                ? this.customItems
+                    .filter(ci => ci && ci.id && referencedIds.has(String(ci.id)))
+                    .map(ci => Object.assign({}, ci))
+                : [];
+
+            return {
+                inventorySchemaVersion: 2,
+                gridInventory: this._cloneInventory(),
+                equippedSlots,
+                customItems: referencedCustomItems
+            };
+        }
+
+        /**
+         * Importa um estado v2 da Maleta Tática (ex.: vindo do Firestore) para o personagem ativo.
+         */
+        importState(state) {
+            if (!state || typeof state !== 'object') {
+                return { imported: false, equippedCount: 0, placedCount: 0 };
+            }
+            const hasGrid = Boolean(state.gridInventory && typeof state.gridInventory === 'object' && Array.isArray(state.gridInventory.items));
+            const hasEquipped = Boolean(state.equippedSlots && typeof state.equippedSlots === 'object');
+            if (!hasGrid && !hasEquipped) {
+                return { imported: false, equippedCount: 0, placedCount: 0 };
+            }
+
+            if (Array.isArray(state.customItems) && state.customItems.length > 0) {
+                let customChanged = false;
+                state.customItems.forEach(ci => {
+                    if (!ci || typeof ci !== 'object' || !ci.id) return;
+                    const exists = this.customItems.some(existing => existing && existing.id === ci.id);
+                    if (!exists) {
+                        this.customItems.unshift(Object.assign({}, ci));
+                        customChanged = true;
+                    }
+                });
+                if (customChanged) this._saveCustomItems();
+            }
+
+            let placedCount = 0;
+            if (hasGrid) {
+                const cols = Math.max(1, parseInt(state.gridInventory.cols, 10) || this.inv.cols || 6);
+                const rows = Math.max(1, parseInt(state.gridInventory.rows, 10) || this.inv.rows || 4);
+                const items = state.gridInventory.items
+                    .filter(it => it && typeof it === 'object')
+                    .map(it => Object.assign({}, it));
+                this.inv = { cols, rows, items };
+                placedCount = items.length;
+                this._saveInventory();
+            }
+
+            let equippedCount = 0;
+            if (hasEquipped) {
+                const nextEquipped = {};
+                EQUIPPED_SLOTS.forEach(slot => {
+                    const entry = state.equippedSlots[slot];
+                    if (entry && typeof entry === 'object') {
+                        nextEquipped[slot] = Object.assign({}, entry, { slot, isEquipped: true });
+                        equippedCount += 1;
+                    } else {
+                        nextEquipped[slot] = null;
+                    }
+                });
+                this.equipped = nextEquipped;
+                this._saveEquipped();
+            }
+
+            this._markMigrated();
+            return { imported: true, equippedCount, placedCount };
+        }
     }
 
     /**
@@ -1061,7 +1150,12 @@
             if (!mig.migrated) return false;
 
             const flatList = tempCtrl.toFlatInventoryList();
+            const exported = tempCtrl.exportState();
             sheetObj.inventory = flatList;
+            sheetObj.gridInventory = exported.gridInventory;
+            sheetObj.equippedSlots = exported.equippedSlots;
+            sheetObj.customGridItems = exported.customItems;
+            sheetObj.inventorySchemaVersion = 2;
             if (syncSheetFn) {
                 try {
                     syncSheetFn(sheetObj, flatList);
@@ -1146,11 +1240,173 @@
         return summary;
     }
 
+    /**
+     * Migra em lote fichas vindas da nuvem (Firestore) para o formato v2 da Maleta Tática.
+     * - Fichas já em v2 apenas hidratam o storage local se ele estiver vazio (sem regravar na nuvem).
+     * - Fichas legadas são convertidas (ou promovidas do estado local já existente) e salvas via `saveSheetFn`.
+     * @param {Object} options
+     * @returns {Promise<{ sheetsChecked: number, sheetsMigrated: number, sheetsHydrated: number, totalEquipped: number, totalPlaced: number, totalSkipped: number, errors: Array<Object>, details: Array<Object> }>}
+     */
+    async function migrateCloudSheets(options = {}) {
+        if (!options || !options.gridEngine) {
+            throw new Error('GridInventoryEngine é obrigatório para migrateCloudSheets.');
+        }
+
+        const sheets = options.sheets;
+        const gridEngine = options.gridEngine;
+        const catalogEngine = options.catalogEngine || null;
+        const storage = options.storage !== undefined
+            ? options.storage
+            : (typeof localStorage !== 'undefined' ? localStorage : null);
+        const parseEquipmentText = typeof options.parseEquipmentText === 'function'
+            ? options.parseEquipmentText
+            : null;
+        const syncSheetFn = typeof options.syncSheetFn === 'function'
+            ? options.syncSheetFn
+            : null;
+        const saveSheetFn = typeof options.saveSheetFn === 'function'
+            ? options.saveSheetFn
+            : null;
+        const force = Boolean(options.force);
+
+        const summary = {
+            sheetsChecked: 0,
+            sheetsMigrated: 0,
+            sheetsHydrated: 0,
+            totalEquipped: 0,
+            totalPlaced: 0,
+            totalSkipped: 0,
+            errors: [],
+            details: []
+        };
+
+        if (!Array.isArray(sheets) || sheets.length === 0) {
+            return summary;
+        }
+
+        function extractLegacyItems(sheetObj) {
+            if (!sheetObj || typeof sheetObj !== 'object') return [];
+            if (Array.isArray(sheetObj.inventory) && sheetObj.inventory.length > 0) {
+                return sheetObj.inventory.slice();
+            }
+            const eqText = sheetObj.equipment || sheetObj.equipamento || '';
+            if (eqText && parseEquipmentText) {
+                try {
+                    const parsed = parseEquipmentText(eqText);
+                    return Array.isArray(parsed) ? parsed : [];
+                } catch (_err) {
+                    return [];
+                }
+            }
+            return [];
+        }
+
+        for (const entry of sheets) {
+            if (!entry || typeof entry !== 'object') continue;
+            const charId = String(entry.id || '').trim();
+            if (!charId) continue;
+            const sheetObj = (entry.sheetData && typeof entry.sheetData === 'object') ? entry.sheetData : entry;
+
+            summary.sheetsChecked += 1;
+
+            const attrs = typeof gridEngine.extractAttributesFromSheet === 'function'
+                ? gridEngine.extractAttributesFromSheet(sheetObj)
+                : { forVal: clampAttr(sheetObj.for, 2), conVal: clampAttr(sheetObj.con, 2) };
+
+            const tempCtrl = new EmbeddedBriefcaseController({
+                gridEngine,
+                catalogEngine,
+                storage,
+                characterId: charId,
+                forVal: attrs.forVal,
+                conVal: attrs.conVal
+            });
+
+            // Ficha já está em v2 na nuvem: apenas hidrata o localStorage se vazio (idempotente)
+            if (!force && Number(sheetObj.inventorySchemaVersion) >= 2 && (sheetObj.gridInventory || sheetObj.equippedSlots)) {
+                if (!tempCtrl.hasAnyItems()) {
+                    const hyd = tempCtrl.importState({
+                        gridInventory: sheetObj.gridInventory,
+                        equippedSlots: sheetObj.equippedSlots,
+                        customItems: sheetObj.customGridItems
+                    });
+                    if (hyd.imported) {
+                        summary.sheetsHydrated += 1;
+                    }
+                }
+                continue;
+            }
+
+            // Ficha legada na nuvem: promove estado local existente ou converte itens legados
+            const legacyItems = extractLegacyItems(sheetObj);
+            let equippedCount = 0;
+            let placedCount = 0;
+            let skippedCount = 0;
+            let didMigrate = false;
+
+            if (!force && tempCtrl.hasAnyItems()) {
+                const eqSlots = tempCtrl.getEquippedSlots();
+                equippedCount = EQUIPPED_SLOTS.filter(s => Boolean(eqSlots[s])).length;
+                placedCount = tempCtrl.getInventory().items.length;
+                didMigrate = true;
+            } else if (legacyItems.length > 0) {
+                const mig = tempCtrl.migrateLegacyInventory(legacyItems, { force: true });
+                didMigrate = mig.migrated;
+                equippedCount = mig.equippedCount;
+                placedCount = mig.placedCount;
+                skippedCount = mig.skippedCount;
+            }
+
+            if (!didMigrate) continue;
+
+            const exported = tempCtrl.exportState();
+            const flatList = tempCtrl.toFlatInventoryList();
+            sheetObj.inventory = flatList;
+            sheetObj.gridInventory = exported.gridInventory;
+            sheetObj.equippedSlots = exported.equippedSlots;
+            sheetObj.customGridItems = exported.customItems;
+            sheetObj.inventorySchemaVersion = 2;
+
+            if (syncSheetFn) {
+                try {
+                    syncSheetFn(sheetObj, flatList);
+                } catch (_err) {}
+            }
+
+            if (saveSheetFn) {
+                try {
+                    await saveSheetFn(charId, sheetObj, exported);
+                } catch (err) {
+                    summary.errors.push({
+                        id: charId,
+                        message: err && err.message ? err.message : String(err)
+                    });
+                    continue;
+                }
+            }
+
+            summary.sheetsMigrated += 1;
+            summary.totalEquipped += equippedCount;
+            summary.totalPlaced += placedCount;
+            summary.totalSkipped += skippedCount;
+            summary.details.push({
+                id: charId,
+                name: String(sheetObj.charName || sheetObj.name || charId),
+                equippedCount,
+                placedCount,
+                skippedCount
+            });
+        }
+
+        return summary;
+    }
+
     EmbeddedBriefcaseController.EQUIPPED_SLOTS = EQUIPPED_SLOTS;
     EmbeddedBriefcaseController.isItemEquippable = isItemEquippable;
     EmbeddedBriefcaseController.getCompatibleSlots = getCompatibleSlots;
     EmbeddedBriefcaseController.resolveSlotForItem = resolveSlotForItem;
     EmbeddedBriefcaseController.migrateAllSavedSheets = migrateAllSavedSheets;
+    EmbeddedBriefcaseController.migrateCloudSheets = migrateCloudSheets;
 
     return EmbeddedBriefcaseController;
 }));

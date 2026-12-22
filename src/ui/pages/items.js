@@ -40,6 +40,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let charactersMap = {}; // id -> { id, name, sheetData, isCloud }
     let pendingTransferItemId = null;
     let auth, db, rtdb;
+    const migratedCloudIds = new Set();
 
     function initializeFirebaseServices() {
         if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) {
@@ -121,6 +122,24 @@ document.addEventListener('DOMContentLoaded', () => {
     async function loadCharacters() {
         charactersMap = {};
 
+        // 0. Migra automaticamente todas as fichas locais antigas para a Maleta Tática
+        if (typeof EmbeddedBriefcaseController !== 'undefined' && typeof EmbeddedBriefcaseController.migrateAllSavedSheets === 'function' && typeof GridInventoryEngine !== 'undefined') {
+            try {
+                EmbeddedBriefcaseController.migrateAllSavedSheets({
+                    gridEngine: GridInventoryEngine,
+                    catalogEngine: typeof ItemCatalogEngine !== 'undefined' ? ItemCatalogEngine : null,
+                    parseEquipmentText: typeof CharacterInventoryBridge !== 'undefined'
+                        ? text => CharacterInventoryBridge.parseEquipmentTextToInventory(text)
+                        : null,
+                    syncSheetFn: typeof CharacterInventoryBridge !== 'undefined'
+                        ? (sheetObj, list) => CharacterInventoryBridge.syncSheetWithInventory(sheetObj, list)
+                        : null
+                });
+            } catch (e) {
+                console.warn("Falha na migração automática local:", e);
+            }
+        }
+
         // 1. Carrega fichas locais salvas pelo formV6
         try {
             const localSheets = JSON.parse(localStorage.getItem('kuar_tor_saved_sheets') || '{}');
@@ -143,15 +162,57 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const charactersRef = db.collection(`users/${currentUser.uid}/characters`);
                 const snapshot = await charactersRef.get();
+                const cloudEntries = [];
                 snapshot.forEach(doc => {
                     const data = doc.data();
-                    charactersMap[doc.id] = {
+                    const entry = {
                         id: doc.id,
                         name: data.name || (data.sheetData && data.sheetData.charName) || 'Personagem Nuvem',
                         sheetData: data.sheetData || data,
                         isCloud: true
                     };
+                    charactersMap[doc.id] = entry;
+                    if (!migratedCloudIds.has(doc.id)) {
+                        cloudEntries.push(entry);
+                    }
                 });
+
+                if (cloudEntries.length > 0 && typeof EmbeddedBriefcaseController !== 'undefined' && typeof EmbeddedBriefcaseController.migrateCloudSheets === 'function' && typeof GridInventoryEngine !== 'undefined') {
+                    cloudEntries.forEach(entry => migratedCloudIds.add(entry.id));
+                    const ownerUid = currentUser.uid;
+                    await EmbeddedBriefcaseController.migrateCloudSheets({
+                        sheets: cloudEntries,
+                        gridEngine: GridInventoryEngine,
+                        catalogEngine: typeof ItemCatalogEngine !== 'undefined' ? ItemCatalogEngine : null,
+                        parseEquipmentText: typeof CharacterInventoryBridge !== 'undefined'
+                            ? text => CharacterInventoryBridge.parseEquipmentTextToInventory(text)
+                            : null,
+                        syncSheetFn: typeof CharacterInventoryBridge !== 'undefined'
+                            ? (sheetObj, list) => CharacterInventoryBridge.syncSheetWithInventory(sheetObj, list)
+                            : null,
+                        saveSheetFn: async (charId, updatedSheet) => {
+                            if (charactersMap[charId]) {
+                                charactersMap[charId].sheetData = updatedSheet;
+                            }
+                            try {
+                                const localSheets = JSON.parse(localStorage.getItem('kuar_tor_saved_sheets') || '{}');
+                                localSheets[charId] = {
+                                    id: charId,
+                                    name: updatedSheet.charName || updatedSheet.name || 'Herói',
+                                    lastUpdated: new Date().toISOString(),
+                                    sheetData: updatedSheet,
+                                    isCloud: true
+                                };
+                                localStorage.setItem('kuar_tor_saved_sheets', JSON.stringify(localSheets));
+                            } catch (_err) {}
+                            await db.doc(`users/${ownerUid}/characters/${charId}`).set({
+                                name: updatedSheet.charName || updatedSheet.name || 'Herói',
+                                lastUpdated: firebase.firestore.FieldValue.serverTimestamp(),
+                                sheetData: updatedSheet
+                            }, { merge: true });
+                        }
+                    });
+                }
             } catch (error) {
                 console.warn("Erro ao carregar personagens do Firestore:", error);
             }
@@ -203,6 +264,34 @@ document.addEventListener('DOMContentLoaded', () => {
         // Sincroniza retrocompatibilidade de texto de equipamentos
         if (typeof CharacterInventoryBridge !== 'undefined') {
             CharacterInventoryBridge.syncSheetWithInventory(sheetData, sheetData.inventory || []);
+        }
+
+        // Mantém a Maleta Tática (v2) sincronizada com alterações feitas no Baú da Guilda
+        if (typeof EmbeddedBriefcaseController !== 'undefined' && typeof GridInventoryEngine !== 'undefined') {
+            try {
+                const attrs = typeof GridInventoryEngine.extractAttributesFromSheet === 'function'
+                    ? GridInventoryEngine.extractAttributesFromSheet(sheetData)
+                    : { forVal: 2, conVal: 2 };
+                const syncCtrl = new EmbeddedBriefcaseController({
+                    gridEngine: GridInventoryEngine,
+                    catalogEngine: typeof ItemCatalogEngine !== 'undefined' ? ItemCatalogEngine : null,
+                    characterId: charId,
+                    forVal: attrs.forVal,
+                    conVal: attrs.conVal
+                });
+                syncCtrl.clearAll();
+                const currentList = Array.isArray(sheetData.inventory) ? sheetData.inventory : [];
+                if (currentList.length > 0) {
+                    syncCtrl.migrateLegacyInventory(currentList, { force: true });
+                }
+                const exported = syncCtrl.exportState();
+                sheetData.gridInventory = exported.gridInventory;
+                sheetData.equippedSlots = exported.equippedSlots;
+                sheetData.customGridItems = exported.customItems;
+                sheetData.inventorySchemaVersion = 2;
+            } catch (syncErr) {
+                console.warn("Falha ao sincronizar Maleta Tática:", syncErr);
+            }
         }
 
         // 1. Salva no LocalStorage
