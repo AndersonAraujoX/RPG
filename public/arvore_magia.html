@@ -3349,6 +3349,14 @@
         const svgContainer = document.getElementById('connections-svg');
         const tooltip = document.getElementById('info-tooltip');
 
+        // Declarações antecipadas de subsistemas e estados compartilhados (evita ReferenceError TDZ em updateHUD/renderTree)
+        const forgeSys = (typeof MagicForgeSystem !== 'undefined') ? MagicForgeSystem : null;
+        const coopSys = (typeof MagicCooperationSystem !== 'undefined') ? MagicCooperationSystem : null;
+        const immersionSys = (typeof MagicImmersionSystem !== 'undefined') ? MagicImmersionSystem : null;
+        let partyManaPool = null;
+        let activeMasterEvent = 'none';
+        let characterAchievements = null;
+
         function updateHUD() {
             const pmDisp = document.getElementById('pm-display');
             if (pmDisp) pmDisp.innerText = userPM;
@@ -5289,7 +5297,6 @@
         // =========================================================================
         // SUBSISTEMA 1: FORJA ARCANA & ENCANTAMENTO DE ITENS MÁGICOS (CRAFTING)
         // =========================================================================
-        const forgeSys = (typeof MagicForgeSystem !== 'undefined') ? MagicForgeSystem : null;
         let activeForgeRecipe = null;
 
         function openForgeModal(preselectedCircleId) {
@@ -5877,9 +5884,7 @@
         // =========================================================================
         // SUBSISTEMA 4: COOPERAÇÃO — TRÍADE DE RITUAIS & MANA COMPARTILHADA
         // =========================================================================
-        const coopSys = (typeof MagicCooperationSystem !== 'undefined') ? MagicCooperationSystem : null;
         const STORAGE_KEY_POOL = 'kuar_tor_party_mana_pool';
-        let partyManaPool = null;
 
         function initPartyManaPool() {
             try {
@@ -6374,9 +6379,7 @@
         // =========================================================================
         // SUBSISTEMA 6: MODO MESTRE, EVENTOS ARCANOS GLOBAIS E SINCRONIA DE MESA
         // =========================================================================
-        const immersionSys = (typeof MagicImmersionSystem !== 'undefined') ? MagicImmersionSystem : null;
         const STORAGE_KEY_MASTER_EVENT = 'kuar_tor_active_master_event';
-        let activeMasterEvent = 'none';
         try {
             activeMasterEvent = localStorage.getItem(STORAGE_KEY_MASTER_EVENT) || 'none';
         } catch (e) {}
@@ -6434,7 +6437,6 @@
         // SUBSISTEMA 7: CONQUISTAS MÁGICAS (ACHIEVEMENTS)
         // =========================================================================
         const STORAGE_KEY_ACHIEVEMENTS = 'kuar_tor_achievements_state';
-        let characterAchievements = null;
 
         function initAchievementsState() {
             try {

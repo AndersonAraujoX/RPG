@@ -227,4 +227,31 @@ QUnit.module('ArcaneLibraryAccess — Bloqueio da Biblioteca Arcana (AAA)', func
         assert.ok(rules.includes('matadorgamerx@gmail.com'), 'firestore.rules restringe biblioteca_arcana a matadorgamerx@gmail.com');
         assert.ok(rules.includes('request.auth.token.email.lower()'), 'firestore.rules compara o e-mail em lowercase');
     });
+
+    QUnit.test('8. Regressão TDZ: partyManaPool e estados compartilhados são declarados antes de updateHUD() e renderTree() (AAA)', function (assert) {
+        // Arrange
+        const arvoreHtml = fs.readFileSync(ARVORE_HTML_PATH, 'utf-8');
+        const updateHudIdx = arvoreHtml.indexOf('function updateHUD()');
+        const renderCallIdx = arvoreHtml.indexOf('        resetView();\n        renderTree();');
+        const fallbackRenderIdx = renderCallIdx > -1 ? renderCallIdx : arvoreHtml.indexOf('resetView();');
+
+        const declarations = [
+            { name: 'forgeSys', pattern: /const forgeSys\s*=/g },
+            { name: 'coopSys', pattern: /const coopSys\s*=/g },
+            { name: 'immersionSys', pattern: /const immersionSys\s*=/g },
+            { name: 'partyManaPool', pattern: /let partyManaPool\s*=/g },
+            { name: 'activeMasterEvent', pattern: /let activeMasterEvent\s*=/g },
+            { name: 'characterAchievements', pattern: /let characterAchievements\s*=/g }
+        ];
+
+        // Act & Assert
+        assert.ok(updateHudIdx > -1, 'Definição function updateHUD() encontrada em arvore_magia.html');
+        assert.ok(fallbackRenderIdx > -1, 'Chamada inicial de renderTree() encontrada em arvore_magia.html');
+        declarations.forEach(({ name, pattern }) => {
+            const matches = [...arvoreHtml.matchAll(pattern)];
+            assert.strictEqual(matches.length, 1, `${name} deve ser declarado exatamente uma vez (sem redeclaração)`);
+            assert.ok(matches[0].index < updateHudIdx, `${name} deve ser declarado antes de updateHUD()`);
+            assert.ok(matches[0].index < fallbackRenderIdx, `${name} deve ser declarado antes da inicialização renderTree(); (sem TDZ ReferenceError)`);
+        });
+    });
 });
