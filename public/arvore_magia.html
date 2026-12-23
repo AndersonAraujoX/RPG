@@ -30,6 +30,7 @@
     <script src="../src/core/magic-forge-system.js"></script>
     <script src="../src/core/magic-progression-system.js"></script>
     <script src="../src/modules/nexo-vinculos.js"></script>
+    <script src="../src/ui/arcane-vinculos-controller.js"></script>
     <script src="../src/core/magic-cooperation-system.js"></script>
     <script src="../src/core/magic-exploration-system.js"></script>
     <script src="../src/core/magic-immersion-system.js"></script>
@@ -1498,6 +1499,12 @@
                 <span class="hidden md:inline">Rituais</span>
             </button>
 
+            <!-- Botão de Vínculos & Afinidade -->
+            <button id="btn-open-vinculos-modal" type="button" onclick="openVinculosModal()" class="btn-fusion-toggle" style="background: linear-gradient(135deg, rgba(244,63,94,0.22), rgba(212,165,83,0.22)); border-color: #f43f5e; color: #fecdd3;" title="Sistema de Vínculos & Afinidade entre Jogadores">
+                <i class="fa-solid fa-link"></i>
+                <span class="hidden md:inline">Vínculos (<span id="hud-vinculos-count">0</span>)</span>
+            </button>
+
             <!-- Botão de Puzzles & Selos de Masmorra -->
             <button onclick="openPuzzlesModal()" class="btn-fusion-toggle" style="background: linear-gradient(135deg, rgba(16,185,129,0.25), rgba(212, 165, 83, 0.2)); border-color: #10b981; color: #6ee7b7;" title="Puzzles & Portas de Masmorras Arcanas">
                 <i class="fa-solid fa-dungeon"></i>
@@ -2102,6 +2109,9 @@
                         <span id="ritual-affinity-badge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40">
                             Nível 3 — Pacto de Sintonia
                         </span>
+                        <button type="button" onclick="openVinculosModal()" class="text-[10px] px-2 py-0.5 rounded border border-rose-400/50 bg-rose-950/50 text-rose-200 hover:bg-rose-900/60 cursor-pointer">
+                            Gerenciar Vínculos
+                        </button>
                         <a href="vinculos.html" target="_blank" class="text-[10px] text-amber-300 hover:underline">
                             Salão dos Vínculos &rarr;
                         </a>
@@ -2291,6 +2301,93 @@
 
             <div class="flex justify-end gap-2 mt-4 pt-3 border-t border-slate-800">
                 <button type="button" onclick="closeRitualsModal()" class="px-4 py-1.5 text-xs rounded border border-slate-700 text-gray-300 hover:bg-slate-800">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL 2B: SISTEMA DE VÍNCULOS & AFINIDADE ===== -->
+    <div id="modal-vinculos-overlay" class="modal-overlay" onclick="closeVinculosOnBackdrop(event)">
+        <div class="glass-panel" style="max-width: 820px; width: 95%; max-height: 90vh; overflow-y: auto; background: rgba(22, 17, 13, 0.98); border: 2px solid #f43f5e; box-shadow: 0 0 35px rgba(244, 63, 94, 0.22);">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(244, 63, 94, 0.3); padding-bottom:10px; margin-bottom:14px;">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <i class="fa-solid fa-link text-rose-400 text-xl"></i>
+                    <div>
+                        <h2 class="font-cinzel text-lg font-bold text-rose-300">Sistema de Vínculos &amp; Afinidade</h2>
+                        <p class="text-xs text-gray-400">Crie laços entre jogadores, evolua afinidade (Níveis 1–3) e libere rituais Secundus e Terceirus (+1d6).</p>
+                    </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span id="vinculos-modal-sync-badge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300">Modo Local</span>
+                    <button type="button" onclick="closeVinculosModal()" class="text-gray-400 hover:text-white bg-transparent border-0 text-xl cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            </div>
+
+            <!-- Formulário de Novo Vínculo -->
+            <form id="arcane-vinculo-form" class="mb-4 p-3 rounded-xl bg-slate-950/90 border border-slate-800 space-y-2.5">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                    <div>
+                        <label for="arcane-vinc-origem" class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Personagem de Origem</label>
+                        <select id="arcane-vinc-origem" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-white outline-none focus:border-rose-400"></select>
+                    </div>
+                    <div>
+                        <label for="arcane-vinc-origem-custom" class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Ou Nome Manual (Origem)</label>
+                        <input type="text" id="arcane-vinc-origem-custom" placeholder="Ex.: Arthur" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-white outline-none focus:border-rose-400">
+                    </div>
+                    <div>
+                        <label for="arcane-vinc-tipo" class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Tipo de Vínculo</label>
+                        <select id="arcane-vinc-tipo" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-white outline-none focus:border-rose-400">
+                            <option value="lealdade">Lealdade / Proteção</option>
+                            <option value="rivalidade">Rivalidade</option>
+                            <option value="divida">Dívida / Promessa</option>
+                            <option value="afeto">Afeto / Confiança</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                    <div>
+                        <label for="arcane-vinc-alvo-tipo" class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Tipo do Alvo</label>
+                        <select id="arcane-vinc-alvo-tipo" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-white outline-none focus:border-rose-400">
+                            <option value="jogador">Jogador</option>
+                            <option value="npc">NPC</option>
+                            <option value="faccao">Facção</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="arcane-vinc-alvo-nome" class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Nome do Alvo</label>
+                        <input type="text" id="arcane-vinc-alvo-nome" placeholder="Ex.: Lyra" required class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-white outline-none focus:border-rose-400">
+                    </div>
+                    <div>
+                        <label for="arcane-vinc-sentimento" class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Sentimento / Motivo</label>
+                        <input type="text" id="arcane-vinc-sentimento" placeholder="Ex.: Prometeu proteger no ritual" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-white outline-none focus:border-rose-400">
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <p id="arcane-vinculo-feedback" class="text-[11px] text-amber-300"></p>
+                    <button id="btn-arcane-criar-vinculo" type="submit" class="px-4 py-1.5 rounded-lg bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 text-white font-cinzel font-bold text-xs cursor-pointer">
+                        + Criar Vínculo
+                    </button>
+                </div>
+            </form>
+
+            <!-- Pares Mútuos (Rituais Cooperativos) -->
+            <div class="mb-4 p-3 rounded-xl bg-slate-950/80 border border-amber-500/35">
+                <h3 class="text-xs font-cinzel font-bold text-amber-300 mb-2">
+                    <i class="fa-solid fa-wand-sparkles mr-1"></i> Vínculos Mútuos &amp; Elegibilidade para Rituais
+                </h3>
+                <div id="arcane-vinculos-mutuos-list" class="space-y-2 text-xs text-gray-400"></div>
+            </div>
+
+            <!-- Lista de Todos os Vínculos -->
+            <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800">
+                <h3 class="text-xs font-cinzel font-bold text-gray-200 mb-2">
+                    <i class="fa-solid fa-scroll mr-1 text-rose-400"></i> Vínculos Registrados
+                </h3>
+                <div id="arcane-vinculos-list" class="space-y-2 text-xs text-gray-400"></div>
+            </div>
+
+            <div class="flex justify-between items-center gap-2 mt-4 pt-3 border-t border-slate-800">
+                <a href="vinculos.html" target="_blank" class="text-xs text-amber-300 hover:underline">Abrir Salão dos Vínculos completo &rarr;</a>
+                <button type="button" onclick="closeVinculosModal()" class="px-4 py-1.5 text-xs rounded border border-slate-700 text-gray-300 hover:bg-slate-800">Fechar</button>
             </div>
         </div>
     </div>
@@ -6756,6 +6853,306 @@
                     );
                 }
             } catch (_err) {}
+        })();
+    </script>
+
+    <!-- Sistema de Vínculos & Afinidade integrado à Biblioteca Arcana -->
+    <script>
+        (function initArcaneVinculosUI() {
+            if (typeof NexoVinculos === 'undefined' || typeof ArcaneVinculosController === 'undefined') {
+                return;
+            }
+
+            const db = (typeof firebase !== 'undefined' && typeof firebase.firestore === 'function')
+                ? firebase.firestore()
+                : null;
+
+            const ctrl = new ArcaneVinculosController({
+                nexoVinculos: NexoVinculos,
+                storage: (typeof localStorage !== 'undefined' ? localStorage : null),
+                firestoreDb: db
+            });
+
+            const overlayEl = document.getElementById('modal-vinculos-overlay');
+            const hudCountEl = document.getElementById('hud-vinculos-count');
+            const syncBadgeEl = document.getElementById('vinculos-modal-sync-badge');
+            const formEl = document.getElementById('arcane-vinculo-form');
+            const origemSelEl = document.getElementById('arcane-vinc-origem');
+            const origemCustomEl = document.getElementById('arcane-vinc-origem-custom');
+            const alvoTipoEl = document.getElementById('arcane-vinc-alvo-tipo');
+            const alvoNomeEl = document.getElementById('arcane-vinc-alvo-nome');
+            const tipoEl = document.getElementById('arcane-vinc-tipo');
+            const sentimentoEl = document.getElementById('arcane-vinc-sentimento');
+            const feedbackEl = document.getElementById('arcane-vinculo-feedback');
+            const mutuosListEl = document.getElementById('arcane-vinculos-mutuos-list');
+            const listEl = document.getElementById('arcane-vinculos-list');
+
+            function setFeedback(text, isError) {
+                if (!feedbackEl) return;
+                feedbackEl.textContent = text || '';
+                feedbackEl.style.color = isError ? '#f87171' : '#6ee7b7';
+            }
+
+            function populateHeroSelect() {
+                if (!origemSelEl) return;
+                const heroes = ArcaneVinculosController.extractHeroOptions();
+                while (origemSelEl.firstChild) origemSelEl.removeChild(origemSelEl.firstChild);
+
+                heroes.forEach(h => {
+                    const opt = document.createElement('option');
+                    opt.value = h.id;
+                    opt.textContent = h.name;
+                    origemSelEl.appendChild(opt);
+                });
+
+                const manualOpt = document.createElement('option');
+                manualOpt.value = '__manual__';
+                manualOpt.textContent = '-- Digitar nome manual --';
+                origemSelEl.appendChild(manualOpt);
+            }
+
+            function makeActionBtn(label, className, onClick) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = label;
+                btn.className = className;
+                btn.addEventListener('click', onClick);
+                return btn;
+            }
+
+            function refreshRitualAffinityIntegration() {
+                if (typeof populateRitualAffinityOptions === 'function') {
+                    try { populateRitualAffinityOptions(); } catch (_err) {}
+                }
+                if (typeof updateRitualPreview === 'function') {
+                    try { updateRitualPreview(); } catch (_err) {}
+                }
+            }
+
+            function renderAll() {
+                const lista = ctrl.getVinculos();
+                const mutuos = ctrl.getMutuos();
+
+                if (hudCountEl) {
+                    hudCountEl.textContent = String(lista.filter(v => v.estado === 'ativo').length);
+                }
+
+                if (mutuosListEl) {
+                    while (mutuosListEl.firstChild) mutuosListEl.removeChild(mutuosListEl.firstChild);
+                    if (mutuos.length === 0) {
+                        const empty = document.createElement('p');
+                        empty.className = 'text-[11px] text-gray-500 italic';
+                        empty.textContent = 'Nenhum par mútuo ativo ainda. Crie vínculos A→B e B→A para liberar rituais cooperativos.';
+                        mutuosListEl.appendChild(empty);
+                    } else {
+                        mutuos.forEach(({ a, b, info }) => {
+                            const card = document.createElement('div');
+                            card.className = 'p-2.5 rounded-lg bg-slate-900/90 border border-amber-500/30 flex flex-wrap justify-between items-center gap-2';
+
+                            const titleWrap = document.createElement('div');
+                            const title = document.createElement('div');
+                            title.className = 'text-xs font-bold text-amber-200';
+                            title.textContent = `${a.origemNome} ⇄ ${b.origemNome} · Nível ${info.nivelConjunto}${info.sinergia ? ' (Sinergia)' : ''}`;
+                            const desc = document.createElement('div');
+                            desc.className = 'text-[11px] text-gray-300';
+                            desc.textContent = info.descricao;
+                            titleWrap.appendChild(title);
+                            titleWrap.appendChild(desc);
+
+                            const badge = document.createElement('span');
+                            badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded border';
+                            if (info.nivelConjunto >= 3) {
+                                badge.textContent = 'Secundus + Terceirus (+1d6)';
+                                badge.style.color = '#4ade80';
+                                badge.style.borderColor = 'rgba(74,222,128,0.45)';
+                                badge.style.background = '#052e16';
+                            } else if (info.nivelConjunto === 2) {
+                                badge.textContent = 'Secundus Liberado';
+                                badge.style.color = '#fde047';
+                                badge.style.borderColor = 'rgba(253,224,71,0.45)';
+                                badge.style.background = '#422006';
+                            } else {
+                                badge.textContent = 'Evolua para Nível 2+';
+                                badge.style.color = '#fca5a5';
+                                badge.style.borderColor = 'rgba(248,113,113,0.45)';
+                                badge.style.background = '#450a0a';
+                            }
+
+                            card.appendChild(titleWrap);
+                            card.appendChild(badge);
+                            mutuosListEl.appendChild(card);
+                        });
+                    }
+                }
+
+                if (listEl) {
+                    while (listEl.firstChild) listEl.removeChild(listEl.firstChild);
+                    if (lista.length === 0) {
+                        const empty = document.createElement('p');
+                        empty.className = 'text-[11px] text-gray-500 italic';
+                        empty.textContent = 'Nenhum vínculo registrado.';
+                        listEl.appendChild(empty);
+                    } else {
+                        lista.forEach(v => {
+                            const card = document.createElement('div');
+                            card.className = 'p-2.5 rounded-lg bg-slate-900/80 border border-slate-800 space-y-2';
+
+                            const topRow = document.createElement('div');
+                            topRow.className = 'flex flex-wrap justify-between items-center gap-2';
+
+                            const left = document.createElement('div');
+                            const names = document.createElement('div');
+                            names.className = 'text-xs font-bold text-gray-100';
+                            names.textContent = `${v.origemNome} → ${v.alvoNome}`;
+                            const meta = document.createElement('div');
+                            meta.className = 'text-[10px] text-gray-400';
+                            const tipoInfo = (NexoVinculos.TIPOS && NexoVinculos.TIPOS[v.tipo]) ? NexoVinculos.TIPOS[v.tipo].nome : v.tipo;
+                            meta.textContent = `${tipoInfo} · Nível ${v.nivel} (Afinidade: ${v.afinidade}) · Estado: ${v.estado}`;
+                            left.appendChild(names);
+                            left.appendChild(meta);
+
+                            if (v.sentimento) {
+                                const sent = document.createElement('div');
+                                sent.className = 'text-[11px] text-amber-200/85 italic mt-0.5';
+                                sent.textContent = `"${v.sentimento}"`;
+                                left.appendChild(sent);
+                            }
+
+                            const actions = document.createElement('div');
+                            actions.className = 'flex flex-wrap gap-1.5';
+                            const btnBase = 'px-2 py-1 text-[10px] rounded border cursor-pointer ';
+
+                            if (v.estado === 'ativo') {
+                                actions.appendChild(makeActionBtn('+1 Cena', btnBase + 'border-emerald-500/50 bg-emerald-950/60 text-emerald-300', () => {
+                                    try {
+                                        const res = ctrl.registrarCena(v.id, 1);
+                                        setFeedback(res.subiuNivel ? `Subiu para Nível ${res.vinculo.nivel}!` : `Afinidade atual: ${res.vinculo.afinidade}.`, false);
+                                        renderAll();
+                                    } catch (err) {
+                                        setFeedback(err.message, true);
+                                    }
+                                }));
+                                actions.appendChild(makeActionBtn('+2 Cena', btnBase + 'border-cyan-500/50 bg-cyan-950/60 text-cyan-300', () => {
+                                    try {
+                                        const res = ctrl.registrarCena(v.id, 2);
+                                        setFeedback(res.subiuNivel ? `Subiu para Nível ${res.vinculo.nivel}!` : `Afinidade atual: ${res.vinculo.afinidade}.`, false);
+                                        renderAll();
+                                    } catch (err) {
+                                        setFeedback(err.message, true);
+                                    }
+                                }));
+                                actions.appendChild(makeActionBtn('Romper', btnBase + 'border-amber-500/50 bg-amber-950/60 text-amber-300', () => {
+                                    try {
+                                        ctrl.romper(v.id);
+                                        setFeedback('Vínculo rompido.', false);
+                                        renderAll();
+                                    } catch (err) {
+                                        setFeedback(err.message, true);
+                                    }
+                                }));
+                            } else if (v.estado === 'rompido') {
+                                actions.appendChild(makeActionBtn('Queimar (Sucesso Auto)', btnBase + 'border-rose-500/60 bg-rose-950/70 text-rose-200', () => {
+                                    try {
+                                        ctrl.queimar(v.id);
+                                        setFeedback('Vínculo queimado: Sucesso Automático concedido!', false);
+                                        renderAll();
+                                    } catch (err) {
+                                        setFeedback(err.message, true);
+                                    }
+                                }));
+                            }
+
+                            actions.appendChild(makeActionBtn('Remover', btnBase + 'border-slate-600 bg-slate-800 text-gray-300', () => {
+                                ctrl.remover(v.id);
+                                setFeedback('Vínculo removido.', false);
+                                renderAll();
+                            }));
+
+                            topRow.appendChild(left);
+                            topRow.appendChild(actions);
+                            card.appendChild(topRow);
+                            listEl.appendChild(card);
+                        });
+                    }
+                }
+
+                refreshRitualAffinityIntegration();
+            }
+
+            if (formEl) {
+                formEl.addEventListener('submit', (ev) => {
+                    ev.preventDefault();
+                    const customOrigem = origemCustomEl ? origemCustomEl.value.trim() : '';
+                    const selOrigemVal = origemSelEl ? origemSelEl.value : '__manual__';
+                    const selOrigemText = (origemSelEl && origemSelEl.selectedOptions && origemSelEl.selectedOptions[0])
+                        ? origemSelEl.selectedOptions[0].textContent
+                        : '';
+
+                    const origemNome = customOrigem || (selOrigemVal !== '__manual__' ? selOrigemText : '');
+                    const origemId = customOrigem
+                        ? ArcaneVinculosController.slugify(customOrigem)
+                        : (selOrigemVal !== '__manual__' ? selOrigemVal : '');
+
+                    const alvoNome = alvoNomeEl ? alvoNomeEl.value.trim() : '';
+                    const alvoTipo = alvoTipoEl ? alvoTipoEl.value : 'jogador';
+                    const matchedTarget = (alvoTipo === 'jogador')
+                        ? ArcaneVinculosController.extractHeroOptions().find(h => h.name.toLowerCase() === alvoNome.toLowerCase())
+                        : null;
+                    const alvoId = matchedTarget
+                        ? matchedTarget.id
+                        : (alvoTipo === 'jogador' ? ArcaneVinculosController.slugify(alvoNome) : '');
+
+                    try {
+                        ctrl.criarEAdicionar({
+                            origemId,
+                            origemNome,
+                            alvoId,
+                            alvoNome,
+                            alvoTipo,
+                            tipo: tipoEl ? tipoEl.value : 'lealdade',
+                            sentimento: sentimentoEl ? sentimentoEl.value.trim() : ''
+                        });
+                        if (alvoNomeEl) alvoNomeEl.value = '';
+                        if (sentimentoEl) sentimentoEl.value = '';
+                        setFeedback('Vínculo criado com sucesso!', false);
+                        renderAll();
+                    } catch (err) {
+                        setFeedback(err && err.message ? err.message : 'Erro ao criar vínculo.', true);
+                    }
+                });
+            }
+
+            if (db && syncBadgeEl) {
+                syncBadgeEl.textContent = 'Firebase em Tempo Real';
+                syncBadgeEl.style.color = '#4ade80';
+                syncBadgeEl.style.borderColor = 'rgba(74,222,128,0.45)';
+                ctrl.subscribeCloud(
+                    () => renderAll(),
+                    () => {
+                        syncBadgeEl.textContent = 'Modo Local';
+                        syncBadgeEl.style.color = '#fde047';
+                    }
+                );
+            }
+
+            window.openVinculosModal = function () {
+                populateHeroSelect();
+                renderAll();
+                if (overlayEl) overlayEl.classList.add('open');
+            };
+
+            window.closeVinculosModal = function () {
+                if (overlayEl) overlayEl.classList.remove('open');
+            };
+
+            window.closeVinculosOnBackdrop = function (e) {
+                if (e && e.target && e.target.id === 'modal-vinculos-overlay') {
+                    window.closeVinculosModal();
+                }
+            };
+
+            populateHeroSelect();
+            renderAll();
         })();
     </script>
 </body>
