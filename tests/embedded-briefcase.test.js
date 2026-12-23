@@ -970,4 +970,63 @@ QUnit.module('EmbeddedBriefcaseController — Maleta Tática na Ficha (AAA)', fu
         const idxLoadChars = invGridHtml.indexOf('loadCharacters();');
         assert.ok(idxMigrate > -1 && idxLoadChars > -1 && idxMigrate < idxLoadChars, 'inventario_grid.html executa migrateAllSavedSheets antes de loadCharacters()');
     });
+
+    QUnit.test('22. Classificação Inteligente & Auto-Equip: infere categoria/RD/dano e equipa automaticamente (AAA)', function (assert) {
+        // Arrange
+        const storage = createMockStorage();
+        const ctrl = new EmbeddedBriefcaseController({
+            gridEngine: GridInventoryEngine,
+            catalogEngine: ItemCatalogEngine,
+            storage,
+            characterId: 'hero_auto_equip',
+            forVal: 2,
+            conVal: 3
+        });
+
+        const legacyItems = [
+            { id: 'leg_1', name: 'Armadura de couro 2 RD Corte/Perfuração/Contusão', category: 'Aventura', isEquipped: false, quantity: 1 },
+            { id: 'leg_2', name: 'Faca de Arremesso(1d6+1)', category: 'Aventura', isEquipped: false, quantity: 1 },
+            { id: 'leg_3', name: 'Shuriken(1d6)', category: 'Aventura', isEquipped: false, quantity: 1 },
+            { id: 'leg_4', name: 'Relógio de bolso', category: 'Aventura', isEquipped: false, quantity: 1 }
+        ];
+
+        // Act: helpers puros
+        const catArmor = EmbeddedBriefcaseController.inferLegacyCategory('Armadura de couro 2 RD', 'Aventura');
+        const catPlate = EmbeddedBriefcaseController.inferLegacyCategory('Placa de Peito de Bronze (redução de dano 4)', 'Aventura');
+        const catKnife = EmbeddedBriefcaseController.inferLegacyCategory('Faca de Arremesso(1d6+1)', 'Aventura');
+        const catShuriken = EmbeddedBriefcaseController.inferLegacyCategory('Shuriken(1d6)', 'Aventura');
+
+        const rd2 = EmbeddedBriefcaseController.extractArmorReductionFromText('Armadura de couro 2 RD');
+        const rd3 = EmbeddedBriefcaseController.extractArmorReductionFromText('Armadra simples (3 de RD)');
+        const rd4 = EmbeddedBriefcaseController.extractArmorReductionFromText('Placa de Peito de Bronze (redução de dano 4)');
+        const rdNull = EmbeddedBriefcaseController.extractArmorReductionFromText(null);
+
+        const dmg1 = EmbeddedBriefcaseController.extractDamageFromText('Faca de Arremesso(1d6+1)');
+        const dmg2 = EmbeddedBriefcaseController.extractDamageFromText('Shuriken(1d6)');
+        const dmgNull = EmbeddedBriefcaseController.extractDamageFromText('');
+
+        // Act: migração com autoEquip
+        const mig = ctrl.migrateLegacyInventory(legacyItems, { autoEquip: true });
+        const slots = ctrl.getEquippedSlots();
+
+        // Assert: helpers puros
+        assert.strictEqual(catArmor, 'Armaduras', 'Classifica armadura de couro');
+        assert.strictEqual(catPlate, 'Armaduras', 'Classifica placa de peito');
+        assert.strictEqual(catKnife, 'Armas', 'Classifica faca de arremesso');
+        assert.strictEqual(catShuriken, 'Armas', 'Classifica shuriken');
+        assert.strictEqual(rd2, 2, 'Extrai 2 RD');
+        assert.strictEqual(rd3, 3, 'Extrai 3 de RD');
+        assert.strictEqual(rd4, 4, 'Extrai redução de dano 4');
+        assert.strictEqual(rdNull, 0, 'RD null retorna 0');
+        assert.strictEqual(dmg1, '1d6+1', 'Extrai 1d6+1');
+        assert.strictEqual(dmg2, '1d6', 'Extrai 1d6');
+        assert.strictEqual(dmgNull, null, 'Dano vazio retorna null');
+
+        // Assert: auto-equip
+        assert.strictEqual(mig.equippedCount, 3, 'Armadura + 2 armas equipadas automaticamente');
+        assert.strictEqual(mig.placedCount, 1, 'Relógio permanece na maleta');
+        assert.strictEqual(slots.armor.armorReduction, 2, 'RD 2 preservado na armadura equipada');
+        assert.strictEqual(slots.mainHand.damage, '1d6+1', 'Dano 1d6+1 preservado na mão principal');
+        assert.strictEqual(slots.offHand.damage, '1d6', 'Dano 1d6 preservado na mão secundária');
+    });
 });

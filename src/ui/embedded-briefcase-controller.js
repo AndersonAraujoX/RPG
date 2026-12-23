@@ -30,6 +30,66 @@
             .trim();
     }
 
+    const KNOWN_EQUIP_CATEGORIES = Object.freeze(['armas', 'armaduras', 'escudos', 'acessorios', 'consumiveis']);
+
+    /**
+     * Infere a categoria correta de um item legado com base no nome quando a categoria atual
+     * é ausente ou genérica (ex.: "Aventura").
+     * @param {string} name
+     * @param {string} [currentCategory]
+     * @returns {string}
+     */
+    function inferLegacyCategory(name, currentCategory) {
+        const curNorm = normalizeText(currentCategory);
+        if (curNorm && KNOWN_EQUIP_CATEGORIES.includes(curNorm)) {
+            if (curNorm === 'armas') return 'Armas';
+            if (curNorm === 'armaduras') return 'Armaduras';
+            if (curNorm === 'escudos') return 'Escudos';
+            if (curNorm === 'acessorios') return 'Acessórios';
+            if (curNorm === 'consumiveis') return 'Consumíveis';
+        }
+        const n = normalizeText(name);
+        if (!n) return currentCategory || 'Aventura';
+        if (/\b(armadura|armadra|cota|placa de peito|peitoral|couraca|brunea|elmo)\b/.test(n)) {
+            return 'Armaduras';
+        }
+        if (/\b(escudo|broquel|paves)\b/.test(n)) {
+            return 'Escudos';
+        }
+        if (/\b(espada|adaga|faca|shuriken|lamina|machado|arco|besta|lanca|martelo|zarabatana|cajado|bordao|clava|katana|sabre|punhal)\b/.test(n)) {
+            return 'Armas';
+        }
+        if (/\b(anel|colar|amuleto|capa|manto|bracelete|talism|roupas de frio)\b/.test(n)) {
+            return 'Acessórios';
+        }
+        return currentCategory || 'Aventura';
+    }
+
+    /**
+     * Extrai valor de Redução de Dano (RD) de textos livres de armadura.
+     * @param {string} text
+     * @returns {number}
+     */
+    function extractArmorReductionFromText(text) {
+        if (typeof text !== 'string' || !text.trim()) return 0;
+        const m1 = text.match(/(\d+)\s*(?:de\s*)?rd\b/i);
+        if (m1) return Math.max(0, parseInt(m1[1], 10) || 0);
+        const m2 = text.match(/redu[cç][aã]o\s+de\s+dano\s*[:=]?\s*(\d+)/i);
+        if (m2) return Math.max(0, parseInt(m2[1], 10) || 0);
+        return 0;
+    }
+
+    /**
+     * Extrai expressão de dano (ex.: "1d6+1", "1d6") de textos livres de arma.
+     * @param {string} text
+     * @returns {string|null}
+     */
+    function extractDamageFromText(text) {
+        if (typeof text !== 'string' || !text.trim()) return null;
+        const m = text.match(/(\d+d\d+(?:\s*[+-]\s*\d+)?)/i);
+        return m ? m[1].replace(/\s+/g, '') : null;
+    }
+
     function clampAttr(val, fallback) {
         const parsed = parseInt(val, 10);
         if (Number.isNaN(parsed)) return fallback;
@@ -57,7 +117,7 @@
         const cat = normalizeText(`${item.category || ''} ${item.type || ''}`);
         const name = normalizeText(item.name || '');
 
-        if (cat.includes('consum') || /pocao|elixir|erva|antidoto|racao|flecha|municao/.test(name)) {
+        if (cat.includes('consum') || /\b(pocao|elixir|erva|antidoto|racao|flecha|municao)\b/.test(name)) {
             return false;
         }
         if (EQUIPPED_SLOTS.includes(item.slot)) {
@@ -236,6 +296,7 @@
          */
         migrateLegacyInventory(legacyItems, options = {}) {
             const force = Boolean(options && options.force);
+            const autoEquip = Boolean(options && options.autoEquip);
             const result = {
                 migrated: false,
                 equippedCount: 0,
@@ -264,6 +325,11 @@
                 if (!rawName && !rawId) continue;
 
                 // 1) Tenta por ID exato; 2) Por nome normalizado no catálogo/custom; 3) Cria item customizado
+                const combinedText = `${rawName} ${raw.description || raw.desc || ''}`.trim();
+                const inferredCategory = inferLegacyCategory(rawName, raw.category);
+                const inferredRD = extractArmorReductionFromText(combinedText);
+                const inferredDamage = extractDamageFromText(combinedText);
+
                 let resolved = rawId ? this.resolveItem(rawId) : null;
                 if (!resolved && rawName) {
                     resolved = this._findItemByNormalizedName(rawName);
@@ -273,15 +339,15 @@
                         resolved = this.gridEngine.createCustomItem({
                             id: rawId && !rawId.startsWith('legacy_') ? rawId : undefined,
                             name: rawName,
-                            category: raw.category || 'Aventura',
+                            category: inferredCategory,
                             type: raw.type || 'Item Geral',
                             w: raw.w,
                             h: raw.h,
                             weight: raw.weight,
                             desc: raw.description || raw.desc || '',
-                            damage: raw.damage || null,
+                            damage: raw.damage || inferredDamage || null,
                             defenseBonus: raw.defenseBonus || 0,
-                            armorReduction: raw.armorValue || raw.armorReduction || 0
+                            armorReduction: raw.armorValue || raw.armorReduction || inferredRD || 0
                         });
                         this.customItems.unshift(resolved);
                         customItemsChanged = true;
@@ -289,6 +355,23 @@
                         result.skippedCount++;
                         result.skippedItems.push(rawName || rawId);
                         continue;
+                    }
+                } else if (resolved) {
+                    // Enriquece metadados ausentes em itens já existentes quando inferidos do nome/descrição
+                    const needsCatUpdate = (inferredCategory !== (resolved.category || '')) && !KNOWN_EQUIP_CATEGORIES.includes(normalizeText(resolved.category));
+                    const needsRdUpdate = inferredRD > 0 && !(Number(resolved.armorReduction || resolved.armorValue) > 0);
+                    const needsDmgUpdate = Boolean(inferredDamage) && !resolved.damage;
+                    if (needsCatUpdate || needsRdUpdate || needsDmgUpdate) {
+                        resolved = Object.assign({}, resolved, {
+                            category: needsCatUpdate ? inferredCategory : resolved.category,
+                            armorReduction: needsRdUpdate ? inferredRD : (resolved.armorReduction || 0),
+                            damage: needsDmgUpdate ? inferredDamage : (resolved.damage || null)
+                        });
+                        const ciIdx = this.customItems.findIndex(ci => ci && ci.id === resolved.id);
+                        if (ciIdx >= 0) {
+                            this.customItems[ciIdx] = resolved;
+                            customItemsChanged = true;
+                        }
                     }
                 }
                 if (!resolved) {
@@ -300,8 +383,8 @@
                 const qty = Math.min(maxUnits, Math.max(1, parseInt(raw.quantity || raw.qtd || 1, 10) || 1));
                 let remaining = qty;
 
-                // Se veio marcado como equipado e é equipável, tenta equipar direto em slot livre compatível
-                if (raw.isEquipped && isItemEquippable(resolved)) {
+                // Se veio marcado como equipado (ou autoEquip ativo) e é equipável, tenta equipar direto em slot livre compatível
+                if ((raw.isEquipped || autoEquip) && isItemEquippable(resolved)) {
                     const preferred = EQUIPPED_SLOTS.includes(raw.slot) ? raw.slot : null;
                     const compatible = getCompatibleSlots(resolved);
                     const candidateSlot = (preferred && compatible.includes(preferred) && !this.equipped[preferred])
@@ -1350,7 +1433,10 @@
                 placedCount = tempCtrl.getInventory().items.length;
                 didMigrate = true;
             } else if (legacyItems.length > 0) {
-                const mig = tempCtrl.migrateLegacyInventory(legacyItems, { force: true });
+                const mig = tempCtrl.migrateLegacyInventory(legacyItems, {
+                    force: true,
+                    autoEquip: Boolean(options.autoEquip)
+                });
                 didMigrate = mig.migrated;
                 equippedCount = mig.equippedCount;
                 placedCount = mig.placedCount;
@@ -1405,6 +1491,9 @@
     EmbeddedBriefcaseController.isItemEquippable = isItemEquippable;
     EmbeddedBriefcaseController.getCompatibleSlots = getCompatibleSlots;
     EmbeddedBriefcaseController.resolveSlotForItem = resolveSlotForItem;
+    EmbeddedBriefcaseController.inferLegacyCategory = inferLegacyCategory;
+    EmbeddedBriefcaseController.extractArmorReductionFromText = extractArmorReductionFromText;
+    EmbeddedBriefcaseController.extractDamageFromText = extractDamageFromText;
     EmbeddedBriefcaseController.migrateAllSavedSheets = migrateAllSavedSheets;
     EmbeddedBriefcaseController.migrateCloudSheets = migrateCloudSheets;
 
